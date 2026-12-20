@@ -40,7 +40,7 @@ class AskServiceImplTest {
     private final VerseIndexer indexer = mock(VerseIndexer.class);
     private final InMemoryVectorIndex index = new InMemoryVectorIndex();
     private final AskServiceImpl service = new AskServiceImpl(embeddings, index, indexer, corpus, new ChaupaiMapper(),
-            new VerseChunker(), llm, new RagProperties(10, true, "c", 200, 50, 500));
+            new VerseChunker(), llm, new RagProperties(10, true, "c", "memory", "i", 200, 50, 500));
 
     @BeforeEach
     void twelveVersesWhereLowerNumbersMatchBetter() {
@@ -71,7 +71,7 @@ class AskServiceImplTest {
 
     @Test
     void givesTheModelTheExplanationThatMatched() {
-        index.replaceAll(List.of(new VerseEmbedding("v1", "", unit(9)), new VerseEmbedding("v1#en0", "", unit(1))));
+        index.replaceAll(List.of(new VerseEmbedding("v1", "", unit(9)), new VerseEmbedding("v1#ee0", "", unit(1))));
         when(corpus.findByIds(List.of("v1"))).thenAnswer(call -> {
             Chaupai c = verse("v1");
             c.setEnglishExplanation("Love alone reaches Paramdham.");
@@ -97,7 +97,7 @@ class AskServiceImplTest {
     @Test
     void saysWhyWhenNothingIsIndexed() {
         index.replaceAll(List.of());
-        when(indexer.status()).thenReturn(new IndexStatus(IndexStatus.State.OFFLINE, 0, 0, "", "", "Not connected"));
+        when(indexer.status()).thenReturn(new IndexStatus(IndexStatus.State.OFFLINE, 0, 0, "", "", "", "Not connected"));
         assertThatThrownBy(() -> service.ask("What is love?", step -> { }))
                 .isInstanceOf(ServiceUnavailableException.class).hasMessage("Not connected");
     }

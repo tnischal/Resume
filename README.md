@@ -130,9 +130,10 @@ keeps the ticket open, and the AI stops replying on that conversation until the 
 The Tartam Sagar reader (books, chapters, three scripts, meanings, keyword search, read-aloud) plus question answering.
 
 ```
-startup:   verses (MongoDB) -> chunks -> embed new/changed ones -> vectors in chaupai_embeddings + memory
-           one chunk per chaupai (verse + meanings), plus chunks for its long explanation when it has one
-question:  embed -> cosine similarity over all chunks -> best 10 chaupais, each by its best chunk
+startup:   verses (MongoDB) -> chunks -> embed new/changed ones -> chaupai_embeddings (BSON float32 vectors)
+           chunks: the verse, its English meaning, its Hindi meaning, each passage of its explanation (on their own)
+           -> Atlas Vector Search index on that collection (the app creates it)
+question:  embed -> $vectorSearch (nearest 100 chunks) -> group by verse, best chunk counts -> best 10 chaupais
            -> LLM reads their verse, meanings and explanation, and answers from those only, with citations
 ```
 
@@ -147,10 +148,38 @@ project2
 └── config     typed settings (reader, MongoDB, RAG)
 ```
 
-- Setup: set `MONGODB_URI` and `OPENAI_API_KEY` in `.env`. The first start embeds every verse in the background (about 33,000 verses,
-  8 to 10 million tokens, roughly $0.20); later starts reuse the stored vectors and embed only new or edited verses.
-- Vectors are written to their own collection (`RAG_COLLECTION`); verse documents are never modified.
-- `VectorIndex` is an exact in-memory search (under 100 MB). Replace the implementation to use Atlas Vector Search or pgvector.
+- Setup: set `MONGODB_URI` and `OPENAI_API_KEY` in `.env`. The first start embeds every chunk in the background (about 107,000 chunks
+  for 33,000 verses, roughly 7 million tokens, about $0.15); later starts reuse the stored vectors and embed only new or edited chunks.
+- Vectors are written to their own collection (`RAG_COLLECTION`); verse documents are never modified. Chunks that no verse
+  produces any more (an edited text, an older chunking, another model) are deleted at the end of each run.
+- `VectorIndex` has two implementations: `AtlasVectorIndex` (`$vectorSearch`, default) and `InMemoryVectorIndex` (exact, about
+  230 MB of heap). `SelectingVectorIndex` uses Atlas when the database supports it and falls back to memory otherwise, for example
+  on a plain local MongoDB. `RAG_VECTOR_SEARCH=memory` forces the in-memory search. The Ask page shows which one is running.
+
+### Atlas Vector Search setup
+
+1. Use a MongoDB Atlas cluster (the free tier works). The vectors need about 250 MB next to about 100 MB of verses; if the free
+   tier's 512 MB gets tight, set `OPENAI_EMBEDDING_DIMENSIONS=256` to halve them.
+2. Give the app's database user `readWrite` on the database (it reads the verses, writes `chaupai_embeddings` and creates the
+   search index). Allow the server's IP under Network Access.
+3. Put the `mongodb+srv://...` connection string in `MONGODB_URI` and start the app. It creates the collection and the index
+   `chaupai_vector_index` (`RAG_ATLAS_INDEX`), then embeds the chunks. Atlas builds the index in the background, and Ask
+   answers once it is queryable, usually within a minute or two after embedding finishes.
+4. If the user may not create search indexes, create it yourself in Atlas: Search & Vector Search, Create Search Index,
+   Vector Search, JSON editor, database `skpm`, collection `chaupai_embeddings`, name `chaupai_vector_index`:
+
+   ```json
+   {
+     "fields": [
+       { "type": "vector", "path": "vector", "numDimensions": 512, "similarity": "cosine" },
+       { "type": "filter", "path": "space" }
+     ]
+   }
+   ```
+
+   Otherwise the app runs, but uses the in-memory search and says so.
+5. To try Atlas Vector Search locally: `docker run -p 27017:27017 mongodb/mongodb-atlas-local` and
+   `MONGODB_URI=mongodb://localhost:27017/?directConnection=true`.
 - The reader API returns encrypted chapters and search results and needs a browser session. Ask shows its 10 source verses (verse and location only) as plain text,
   limited per visitor (`CHAT_RATE_LIMIT_PER_MINUTE`) and by `LLM_DAILY_CAP`.
 - Endpoints: `POST /api/p2/rag/ask/stream` (SSE), `POST /api/p2/rag/ask`, `GET /api/p2/rag/status`, and the reader's `/api/p2/**`.

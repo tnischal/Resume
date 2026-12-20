@@ -69,7 +69,7 @@ public class VerseIndexerImpl implements VerseIndexer {
 
     @Override
     public IndexStatus status() {
-        return new IndexStatus(state, index.size(), processed, embeddings.space(), llm.model(), message);
+        return new IndexStatus(state, index.size(), processed, embeddings.space(), llm.model(), index.description(), message);
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -95,12 +95,13 @@ public class VerseIndexerImpl implements VerseIndexer {
 
     private void run() {
         try {
-            Run run = new Run(store.findAll(embeddings.space()));
+            index.prepare();
+            Run run = new Run(store.findAll(embeddings.space(), index.holdsVectors()));
             corpus.forEachVerse(run::accept);
             run.finish();
             state = State.READY;
-            log.info("Verse index ready: {} verses, {} chunks newly embedded, {} tokens, ${}", index.size(), run.embedded,
-                    run.tokens, String.format("%.4f", run.costUsd));
+            log.info("Verse index ready ({}): {} verses, {} chunks, {} newly embedded, {} tokens, ${}", index.description(),
+                    index.size(), run.ready.size(), run.embedded, run.tokens, String.format("%.4f", run.costUsd));
         } catch (RuntimeException e) {
             log.warn("Verse indexing stopped", e);
             failedAt = System.currentTimeMillis();
@@ -145,6 +146,18 @@ public class VerseIndexerImpl implements VerseIndexer {
         void finish() {
             embedPending();
             index.replaceAll(ready);
+            removeStale();
+        }
+
+        /** Chunks no verse produces any more (an edited explanation, an older chunking, another model) leave the index. */
+        private void removeStale() {
+            if (ready.isEmpty()) return;   // nothing read (a wrong database name?): keep what is stored
+            try {
+                long removed = store.deleteAllExcept(ready.stream().map(VerseEmbedding::chunkId).toList());
+                if (removed > 0) log.info("Removed {} stale chunks from the vector collection", removed);
+            } catch (DataAccessException e) {
+                log.warn("Stale chunks could not be removed: {}", e.toString());
+            }
         }
 
         private void embedPending() {
@@ -156,11 +169,12 @@ public class VerseIndexerImpl implements VerseIndexer {
             }
             pending.clear();
             pendingChars = 0;
-            ready.addAll(fresh);
+            save(fresh);
+            // In the database index the vectors are only needed there; keeping them here too would double the memory.
+            ready.addAll(index.holdsVectors() ? fresh : fresh.stream().map(VerseEmbedding::withoutVector).toList());
             embedded += fresh.size();
             tokens += result.tokens();
             costUsd += result.costUsd();
-            save(fresh);
             if (++batches % PUBLISH_EVERY_BATCHES == 0) index.replaceAll(ready);
         }
 
@@ -169,6 +183,7 @@ public class VerseIndexerImpl implements VerseIndexer {
             try {
                 store.saveAll(embeddings.space(), fresh);
             } catch (DataAccessException e) {
+                if (!index.holdsVectors()) throw e;   // the database index has nothing to search without them
                 if (message == null) log.warn("Vectors can't be saved, so they will be embedded again next start: {}", e.toString());
                 message = "The vectors can't be saved to the database, so they are prepared again after every restart.";
             }

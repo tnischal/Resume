@@ -72,9 +72,13 @@ public class AskServiceImpl implements AskService {
 
         t = System.currentTimeMillis();
         List<Hit> hits = index.search(vector, settings.topK());
-        onStep.accept(new RagStep("search", "Compared with every chaupai",
-                "Cosine similarity against " + String.format("%,d", index.size()) + " verses, each with its meanings and explanation; the best " + hits.size() + " are kept.",
-                since(t), Map.of("compared", index.size(), "scores", hits.stream().map(h -> round(h.score())).toList())));
+        onStep.accept(new RagStep("search", "Searched with " + index.description(),
+                "The question vector is compared with the vectors of " + String.format("%,d", index.size())
+                        + " chaupais: the verse, each meaning and each passage of an explanation on its own. A chaupai counts"
+                        + " once, by its closest part, and the best " + hits.size() + " are kept.",
+                since(t), Map.of("engine", index.description(),
+                        "matchedOn", hits.stream().map(h -> VerseChunker.partOf(h.chunkId()).label()).toList(),
+                        "scores", hits.stream().map(h -> round(h.score())).toList())));
 
         t = System.currentTimeMillis();
         List<SourceVerse> sources = load(hits);

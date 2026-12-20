@@ -4,6 +4,7 @@ export type IndexStatus = {
   processed: number
   embeddingModel: string
   answerModel: string
+  vectorSearch: string
   message: string | null
 }
 

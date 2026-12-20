@@ -27,12 +27,12 @@ class InMemoryVectorIndexTest {
     void countsAVerseOnceByItsBestChunk() {
         index.replaceAll(List.of(
                 new VerseEmbedding("a", "", new float[]{0, 1}),
-                new VerseEmbedding("a#en0", "", new float[]{1, 0}),
-                new VerseEmbedding("a#en1", "", new float[]{0.9f, 0.436f}),
+                new VerseEmbedding("a#ee0", "", new float[]{1, 0}),
+                new VerseEmbedding("a#me0", "", new float[]{0.9f, 0.436f}),
                 new VerseEmbedding("b", "", new float[]{0.8f, 0.6f})));
 
         assertThat(index.size()).isEqualTo(2);
-        assertThat(index.search(new float[]{1, 0}, 2)).extracting(Hit::chunkId).containsExactly("a#en0", "b");
+        assertThat(index.search(new float[]{1, 0}, 2)).extracting(Hit::chunkId).containsExactly("a#ee0", "b");
     }
 
     @Test

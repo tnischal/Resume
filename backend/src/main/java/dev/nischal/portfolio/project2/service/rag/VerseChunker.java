@@ -12,10 +12,10 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Turns a verse into the texts that are embedded. The main chunk is the whole chaupai with its meanings, because the
- * verse is in old poetic language, while questions are asked in everyday English, Hindi or Nepali. The long
- * explanation, which some verses have, gets chunks of its own: mixed into the main chunk it would drown the verse.
- * Every chunk leads back to its verse, which is what an answer cites.
+ * Turns a verse into the texts that are embedded. The chaupai, each meaning and each passage of its explanation are
+ * embedded on their own, so one vector stands for one kind of text and a short verse is not drowned by a long
+ * commentary. Every chunk id starts with the verse id, so a match leads back to the verse, which is what an answer
+ * cites.
  */
 @Component
 public class VerseChunker {
@@ -25,21 +25,51 @@ public class VerseChunker {
     /** Passages of a long explanation given to the LLM: the one that matched and its neighbours. */
     private static final int EXCERPT_PASSAGES = 3;
 
-    private static final String ENGLISH = "#en";
-    private static final String HINDI = "#hi";
+    /** The parts of a verse that get their own vectors. The code is the chunk id suffix: {@code <verseId>#<code><n>}. */
+    public enum Part {
+        VERSE("v", "verse"),
+        ENGLISH_MEANING("me", "English meaning"),
+        HINDI_MEANING("mh", "Hindi meaning"),
+        ENGLISH_EXPLANATION("ee", "English explanation"),
+        HINDI_EXPLANATION("eh", "Hindi explanation");
 
-    public record Chunk(String id, String text, String hash) {
+        private final String code;
+        private final String label;
+
+        Part(String code, String label) {
+            this.code = code;
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
+    public record Chunk(String id, Part part, String text, String hash) {
     }
 
     public List<Chunk> toChunks(Chaupai c) {
         List<Chunk> chunks = new ArrayList<>();
-        chunks.add(mainChunk(c));
-        // The main chunk holds only the start of an unusually long meaning.
-        if (clean(c.getEnglishMeaning()).length() > MAX_PART) addPassages(chunks, c, "#me", "Meaning", c.getEnglishMeaning());
-        if (clean(c.getHindiMeaning()).length() > MAX_PART) addPassages(chunks, c, "#mh", "अर्थ", c.getHindiMeaning());
-        addPassages(chunks, c, ENGLISH, "Explanation", c.getEnglishExplanation());
-        addPassages(chunks, c, HINDI, "व्याख्या", c.getHindiExplanation());
+        String verse = joinLines(VerseTextCleaner.devanagariOnly(c.getChaupai()), clean(c.getChaupaiInEnglish()));
+        add(chunks, c, Part.VERSE, List.of(verse));
+        add(chunks, c, Part.ENGLISH_MEANING, split(clean(c.getEnglishMeaning())));
+        add(chunks, c, Part.HINDI_MEANING, split(clean(c.getHindiMeaning())));
+        add(chunks, c, Part.ENGLISH_EXPLANATION, split(clean(c.getEnglishExplanation())));
+        add(chunks, c, Part.HINDI_EXPLANATION, split(clean(c.getHindiExplanation())));
         return chunks;
+    }
+
+    /** Which part of a verse a chunk id stands for. */
+    public static Part partOf(String chunkId) {
+        int hash = chunkId.indexOf('#');
+        if (hash >= 0) {
+            String suffix = chunkId.substring(hash + 1);
+            for (Part part : Part.values()) {
+                if (suffix.startsWith(part.code)) return part;
+            }
+        }
+        return Part.VERSE;
     }
 
     /**
@@ -47,36 +77,28 @@ public class VerseChunker {
      * matched, in the language that matched.
      */
     public String explanationExcerpt(Chaupai c, String matchedChunkId) {
-        String suffix = matchedChunkId.substring(c.getId().length());
-        boolean matchedHindi = suffix.startsWith(HINDI);
-        List<String> passages = split(clean(matchedHindi ? c.getHindiExplanation() : c.getEnglishExplanation()));
+        Part part = partOf(matchedChunkId);
+        boolean hindi = part == Part.HINDI_EXPLANATION;
+        List<String> passages = split(clean(hindi ? c.getHindiExplanation() : c.getEnglishExplanation()));
         if (passages.isEmpty()) passages = split(clean(c.getHindiExplanation()));
         if (passages.isEmpty()) return null;
-        int matched = matchedHindi || suffix.startsWith(ENGLISH) ? Integer.parseInt(suffix.substring(ENGLISH.length())) : 0;
+        int matched = hindi || part == Part.ENGLISH_EXPLANATION ? passageNumber(matchedChunkId) : 0;
         int from = Math.clamp(matched - 1, 0, Math.max(0, passages.size() - EXCERPT_PASSAGES));
         int to = Math.min(passages.size(), from + EXCERPT_PASSAGES);
         return (from > 0 ? "… " : "") + String.join(" ", passages.subList(from, to)) + (to < passages.size() ? " …" : "");
     }
 
-    private static Chunk mainChunk(Chaupai c) {
-        StringBuilder text = new StringBuilder();
-        append(text, "Book", c.getBookName());
-        append(text, "Chapter", c.getPrakaranName());
-        append(text, "Verse", VerseTextCleaner.devanagariOnly(c.getChaupai()));
-        append(text, "Transliteration", c.getChaupaiInEnglish());
-        append(text, "Meaning", c.getEnglishMeaning());
-        append(text, "अर्थ", c.getHindiMeaning());
-        return new Chunk(c.getId(), text.toString(), sha256(text.toString()));
+    private static int passageNumber(String chunkId) {
+        String digits = chunkId.substring(chunkId.indexOf('#') + 3);
+        return digits.isEmpty() ? 0 : Integer.parseInt(digits);
     }
 
-    private static void addPassages(List<Chunk> chunks, Chaupai c, String suffix, String label, String value) {
-        List<String> passages = split(clean(value));
+    private static void add(List<Chunk> chunks, Chaupai c, Part part, List<String> passages) {
         for (int i = 0; i < passages.size(); i++) {
-            StringBuilder text = new StringBuilder();
-            append(text, "Book", c.getBookName());
-            append(text, "Chapter", c.getPrakaranName());
-            append(text, label, passages.get(i));
-            chunks.add(new Chunk(c.getId() + suffix + i, text.toString(), sha256(text.toString())));
+            String text = passages.get(i);
+            if (text.isBlank()) continue;
+            String id = c.getId() + "#" + part.code + (part == Part.VERSE ? "" : i);
+            chunks.add(new Chunk(id, part, text, sha256(text)));
         }
     }
 
@@ -105,14 +127,14 @@ public class VerseChunker {
         return space < 0 ? limit : space;
     }
 
+    /** Line breaks are stored as a literal \n in some verses. */
     private static String clean(String value) {
-        return value == null || "None".equals(value) ? "" : value.strip();
+        return value == null || "None".equals(value) ? "" : value.replace("\\n", "\n").strip();
     }
 
-    private static void append(StringBuilder out, String label, String value) {
-        String clean = clean(value);
-        if (clean.isEmpty()) return;
-        out.append(label).append(": ").append(clean, 0, Math.min(clean.length(), MAX_PART)).append('\n');
+    private static String joinLines(String first, String second) {
+        String a = clean(first);
+        return second.isEmpty() ? a : a.isEmpty() ? second : a + "\n" + second;
     }
 
     private static String sha256(String text) {

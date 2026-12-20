@@ -7,20 +7,20 @@ const READER = '/projects/tartam-sagar/reader'
 
 const PREPARE = [
   { name: 'Read the verses', text: 'Every chaupai is read from MongoDB with its book, chapter, transliteration, meanings and explanation.' },
-  { name: 'Chunk', text: 'The verse is embedded together with its meanings, because it is old poetic language and questions are asked in everyday words. Long explanations are cut into passages of their own that lead back to the verse.' },
+  { name: 'Chunk', text: 'The verse, its English meaning, its Hindi meaning and each passage of its explanation are embedded on their own, so one vector stands for one kind of text. Every chunk id starts with the verse id.' },
   { name: 'Embed', text: 'text-embedding-3-small turns each chunk into 512 numbers. Texts with similar meaning get similar numbers, in any language.' },
-  { name: 'Store', text: 'Vectors go to their own MongoDB collection with a hash of the text. On the next start only new or edited verses are embedded again.' },
+  { name: 'Store', text: 'Vectors go to their own MongoDB collection as BSON float32 vectors, with a hash of the text. Atlas indexes them for Vector Search; on the next start only new or edited chunks are embedded again.' },
 ]
 
 const ANSWER = [
   { name: 'Embed the question', text: 'The same model turns the question into 512 numbers.' },
-  { name: 'Find the best 10', text: 'The question is compared with every verse by cosine similarity, and the 10 closest are kept.' },
+  { name: 'Find the best 10', text: 'Atlas Vector Search ($vectorSearch) finds the nearest chunks. They are grouped by verse, each verse counts once by its closest part, and the 10 best verses are kept.' },
   { name: 'Build the prompt', text: 'The question and those 10 chaupais, numbered and with their meanings and explanations, are sent to the LLM. Nothing else is.' },
   { name: 'Answer with citations', text: 'The LLM reads all 10, writes one answer in the language of the question, and cites the chaupais it used.' },
 ]
 
 const DECISIONS = [
-  { title: 'Search in memory, not a vector database', text: 'At this size an exact search over all vectors takes milliseconds and under 100 MB. The search sits behind a VectorIndex interface, so Atlas Vector Search or pgvector can replace it when the data grows.' },
+  { title: 'Atlas Vector Search, with a fallback', text: 'The vectors live next to the verses in MongoDB, and Atlas searches them with an HNSW index, so the server keeps nothing in memory. The app creates the index itself. A database without Atlas Search, such as a local MongoDB, gets an exact in-memory search behind the same VectorIndex interface.' },
   { title: 'Only the retrieved verses count', text: 'With scripture, an invented quotation is worse than no answer. The prompt forbids outside facts, every point needs a citation, and the model is told to say so when the 10 chaupais do not answer the question.' },
   { title: 'Show the evidence', text: 'All 10 chaupais are listed with their location and a link to the chapter, so a reader can check the answer against the text. If the LLM is down or the daily limit is reached, the verses are still returned.' },
   { title: 'Pay once', text: 'Embedding the whole scripture costs well under a dollar, and stored vectors are reused. A question costs a fraction of a cent, with a per-visitor rate limit and a daily cap.' },

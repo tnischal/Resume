@@ -12,24 +12,29 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * Exact nearest-neighbour search in memory. About 32,000 verses (some 40,000 chunks) take under 100 MB and a few milliseconds per search, so
- * no vector database is needed at this size, and results are exact rather than approximate.
+ * Exact nearest-neighbour search in memory, used when the database has no Atlas Vector Search (a local MongoDB, for
+ * example). About 110,000 chunks of 512 numbers take some 230 MB and a few tens of milliseconds per search.
  */
 @Component
 public class InMemoryVectorIndex implements VectorIndex {
 
     private static final Comparator<Hit> BY_SCORE = Comparator.comparingDouble(Hit::score);
 
-    private volatile List<Verse> verses = List.of();
-
     /** A verse with all its chunks, so it can appear only once in the results. */
     private record Verse(String id, List<VerseEmbedding> chunks) {
+    }
+
+    private volatile List<Verse> verses = List.of();
+
+    @Override
+    public boolean holdsVectors() {
+        return true;
     }
 
     @Override
     public void replaceAll(List<VerseEmbedding> embeddings) {
         Map<String, List<VerseEmbedding>> byVerse = new LinkedHashMap<>();
-        for (VerseEmbedding e : embeddings) byVerse.computeIfAbsent(e.verseId(), id -> new ArrayList<>(1)).add(e);
+        for (VerseEmbedding e : embeddings) byVerse.computeIfAbsent(e.verseId(), id -> new ArrayList<>(4)).add(e);
         verses = byVerse.entrySet().stream().map(v -> new Verse(v.getKey(), v.getValue())).toList();
     }
 
@@ -58,6 +63,11 @@ public class InMemoryVectorIndex implements VectorIndex {
     @Override
     public int size() {
         return verses.size();
+    }
+
+    @Override
+    public String description() {
+        return "In-memory exact search";
     }
 
     /** Vectors have unit length, so the dot product is the cosine similarity. */

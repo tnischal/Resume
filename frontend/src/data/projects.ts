@@ -28,9 +28,9 @@ export const projects: Project[] = [
     title: 'Ask the Scripture (RAG)',
     tagline: 'Ask a question in plain language. The app finds the 10 most relevant chaupais in Shri Tartam Sagar and the AI answers from them, with citations.',
     summary:
-      'A reader for a sacred text of 30,000+ verses, extended with retrieval-augmented generation. Each chaupai is embedded with its meanings, and long explanations get chunks of their own; a question is matched by meaning rather than keywords, and the LLM may only answer from the verses that were found.',
+      'A reader for a sacred text of 30,000+ verses, extended with retrieval-augmented generation. The verse, its meanings and its explanation are embedded as separate chunks and searched with MongoDB Atlas Vector Search; a question is matched by meaning rather than keywords, and the LLM may only answer from the verses that were found.',
     status: 'Live',
-    tags: ['Spring Boot', 'MongoDB', 'OpenAI', 'Embeddings', 'RAG', 'Vector search', 'SSE'],
+    tags: ['Spring Boot', 'MongoDB', 'OpenAI', 'Embeddings', 'RAG', 'Atlas Vector Search', 'SSE'],
     metrics: ['Top 10 retrieval', 'Cited answers', 'Full reader + search'],
   },
 ]

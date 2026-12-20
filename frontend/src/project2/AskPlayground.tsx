@@ -144,6 +144,7 @@ function StatusLine({ status }: { status: IndexStatus | null }) {
   return (
     <p className="p2-status">
       <span className="dot" style={{ background: color }} /><b>{text}</b>
+      {status.state !== 'OFFLINE' && <span className="muted"> · {status.vectorSearch}</span>}
       {status.message && <span className="muted"> {status.message}</span>}
     </p>
   )

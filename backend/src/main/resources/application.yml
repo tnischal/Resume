@@ -80,9 +80,13 @@ app:
       database: ${MONGODB_DATABASE:skpm}
     rag:
       top-k: 10
-      # Embeds new or changed verses on startup. Vectors go to their own collection; verse documents are never modified.
+      # Embeds new or changed chunks on startup. Vectors go to their own collection; verse documents are never modified.
       auto-index: ${RAG_AUTO_INDEX:true}
       collection: ${RAG_COLLECTION:chaupai_embeddings}
+      # atlas: Atlas Vector Search ($vectorSearch); the app creates the index and falls back to memory where it can't.
+      # memory: exact search in the app's memory (about 230 MB).
+      vector-search: ${RAG_VECTOR_SEARCH:atlas}
+      atlas-index: ${RAG_ATLAS_INDEX:chaupai_vector_index}
       batch-size: 200
       max-question-length: 500
       max-answer-tokens: 1500
