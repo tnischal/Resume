@@ -35,6 +35,8 @@ public class VerseIndexerImpl implements VerseIndexer {
 
     /** Make freshly embedded verses searchable every so many batches, so a first run is usable early. */
     private static final int PUBLISH_EVERY_BATCHES = 10;
+    /** Keeps a batch of long Devanagari texts below the API's 300,000 tokens per request. */
+    private static final int MAX_BATCH_CHARS = 200_000;
     private static final long RETRY_AFTER_MS = 60_000;
 
     private final VerseCorpusRepository corpus;
@@ -97,7 +99,7 @@ public class VerseIndexerImpl implements VerseIndexer {
             corpus.forEachVerse(run::accept);
             run.finish();
             state = State.READY;
-            log.info("Verse index ready: {} verses, {} newly embedded, {} tokens, ${}", index.size(), run.embedded,
+            log.info("Verse index ready: {} verses, {} chunks newly embedded, {} tokens, ${}", index.size(), run.embedded,
                     run.tokens, String.format("%.4f", run.costUsd));
         } catch (RuntimeException e) {
             log.warn("Verse indexing stopped", e);
@@ -112,6 +114,7 @@ public class VerseIndexerImpl implements VerseIndexer {
         private final Map<String, VerseEmbedding> stored;
         private final List<VerseEmbedding> ready = new ArrayList<>();
         private final List<Chunk> pending = new ArrayList<>();
+        private int pendingChars;
         private int batches;
         private int seen;
         private int embedded;
@@ -124,15 +127,19 @@ public class VerseIndexerImpl implements VerseIndexer {
         }
 
         void accept(Chaupai verse) {
-            Chunk chunk = chunker.toChunk(verse);
-            VerseEmbedding known = stored.get(chunk.verseId());
+            chunker.toChunks(verse).forEach(this::accept);
+            processed = ++seen;
+        }
+
+        private void accept(Chunk chunk) {
+            VerseEmbedding known = stored.get(chunk.id());
             if (known != null && known.textHash().equals(chunk.hash())) {
                 ready.add(known);
             } else {
                 pending.add(chunk);
-                if (pending.size() >= settings.batchSize()) embedPending();
+                pendingChars += chunk.text().length();
+                if (pending.size() >= settings.batchSize() || pendingChars >= MAX_BATCH_CHARS) embedPending();
             }
-            processed = ++seen;
         }
 
         void finish() {
@@ -145,9 +152,10 @@ public class VerseIndexerImpl implements VerseIndexer {
             EmbeddingResult result = embeddings.embed(pending.stream().map(Chunk::text).toList());
             List<VerseEmbedding> fresh = new ArrayList<>(pending.size());
             for (int i = 0; i < pending.size(); i++) {
-                fresh.add(new VerseEmbedding(pending.get(i).verseId(), pending.get(i).hash(), result.vectors().get(i)));
+                fresh.add(new VerseEmbedding(pending.get(i).id(), pending.get(i).hash(), result.vectors().get(i)));
             }
             pending.clear();
+            pendingChars = 0;
             ready.addAll(fresh);
             embedded += fresh.size();
             tokens += result.tokens();

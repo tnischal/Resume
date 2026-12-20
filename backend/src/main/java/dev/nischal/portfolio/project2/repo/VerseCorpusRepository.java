@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 /** The verses as a searchable corpus: what retrieval (RAG) needs, kept apart from the reader's queries. */
 public interface VerseCorpusRepository {
 
-    /** Streams every real verse (no heading rows) with its meanings. */
+    /** Streams every real verse (no heading rows) with its meanings and explanations. */
     void forEachVerse(Consumer<Chaupai> action);
 
     /** The verses with these ids, in no particular order. */

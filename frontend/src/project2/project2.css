@@ -31,19 +31,14 @@
 .p2-trace summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
 .p2-trace pre { max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 
-.p2-sources-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 32px 0 14px; }
-.p2-sources-head h3 { margin: 0; }
-.p2-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.p2-source { padding: 18px 20px; font-size: 15px; scroll-margin-top: 90px; }
-.p2-source.cited { border-color: var(--accent); }
-.p2-source header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13.5px; margin-bottom: 10px; }
-.p2-source header .muted { margin-left: auto; }
-.p2-num { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font: 600 12.5px var(--mono); }
-.p2-source p { margin: 0 0 8px; }
-.p2-verse { font-size: 18px; line-height: 1.8; }
-.p2-roman { color: var(--muted); font-size: 14px; }
-.p2-source a { font-size: 14px; font-weight: 600; }
+.p2-sources-title { margin: 32px 0 14px; }
+.p2-sources { list-style: none; margin: 0; padding: 4px 20px; }
+.p2-source { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); scroll-margin-top: 90px; }
+.p2-source:first-child { border-top: 0; }
+.p2-num { flex: none; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font: 600 12.5px var(--mono); }
+.p2-verse { flex: 1; min-width: 0; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.p2-source a { flex: none; max-width: 38%; font-size: 14px; text-align: right; }
 
 @media (max-width: 900px) {
-  .p2-grid, .p2-sources { grid-template-columns: minmax(0, 1fr); }
+  .p2-grid { grid-template-columns: minmax(0, 1fr); }
 }

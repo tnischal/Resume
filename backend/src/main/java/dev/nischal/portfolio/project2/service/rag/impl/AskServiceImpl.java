@@ -16,6 +16,7 @@ import dev.nischal.portfolio.project2.service.rag.AnswerPrompt;
 import dev.nischal.portfolio.project2.service.rag.AskService;
 import dev.nischal.portfolio.project2.service.rag.VectorIndex;
 import dev.nischal.portfolio.project2.service.rag.VectorIndex.Hit;
+import dev.nischal.portfolio.project2.service.rag.VerseChunker;
 import dev.nischal.portfolio.project2.service.rag.VerseIndexer;
 import dev.nischal.portfolio.project2.service.reader.ChaupaiMapper;
 import org.springframework.stereotype.Service;
@@ -39,16 +40,19 @@ public class AskServiceImpl implements AskService {
     private final VerseIndexer indexer;
     private final VerseCorpusRepository corpus;
     private final ChaupaiMapper mapper;
+    private final VerseChunker chunker;
     private final LlmClient llm;
     private final RagProperties settings;
 
     public AskServiceImpl(EmbeddingClient embeddings, VectorIndex index, VerseIndexer indexer,
-                          VerseCorpusRepository corpus, ChaupaiMapper mapper, LlmClient llm, RagProperties settings) {
+                          VerseCorpusRepository corpus, ChaupaiMapper mapper, VerseChunker chunker, LlmClient llm,
+                          RagProperties settings) {
         this.embeddings = embeddings;
         this.index = index;
         this.indexer = indexer;
         this.corpus = corpus;
         this.mapper = mapper;
+        this.chunker = chunker;
         this.llm = llm;
         this.settings = settings;
     }
@@ -69,13 +73,13 @@ public class AskServiceImpl implements AskService {
         t = System.currentTimeMillis();
         List<Hit> hits = index.search(vector, settings.topK());
         onStep.accept(new RagStep("search", "Compared with every chaupai",
-                "Cosine similarity against " + String.format("%,d", index.size()) + " verses; the best " + hits.size() + " are kept.",
+                "Cosine similarity against " + String.format("%,d", index.size()) + " verses, each with its meanings and explanation; the best " + hits.size() + " are kept.",
                 since(t), Map.of("compared", index.size(), "scores", hits.stream().map(h -> round(h.score())).toList())));
 
         t = System.currentTimeMillis();
         List<SourceVerse> sources = load(hits);
         onStep.accept(new RagStep("load", "Loaded the best " + sources.size() + " chaupais",
-                "Verse text and meanings are read from MongoDB by id.",
+                "Verse text, meanings and explanations are read from MongoDB by id.",
                 since(t), Map.of("chaupais", sources.stream().map(AskServiceImpl::reference).toList())));
 
         t = System.currentTimeMillis();
@@ -117,7 +121,9 @@ public class AskServiceImpl implements AskService {
         List<SourceVerse> sources = new ArrayList<>();
         for (Hit hit : hits) {
             Chaupai verse = byId.get(hit.verseId());
-            if (verse != null) sources.add(mapper.toSource(verse, sources.size() + 1, round(hit.score())));
+            if (verse == null) continue;
+            sources.add(mapper.toSource(verse, sources.size() + 1, round(hit.score()),
+                    chunker.explanationExcerpt(verse, hit.chunkId())));
         }
         return sources;
     }

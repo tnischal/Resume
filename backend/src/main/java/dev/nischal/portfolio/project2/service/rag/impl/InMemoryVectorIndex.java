@@ -6,11 +6,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * Exact nearest-neighbour search in memory. About 32,000 verses take some 65 MB and a few milliseconds per search, so
+ * Exact nearest-neighbour search in memory. About 32,000 verses (some 40,000 chunks) take under 100 MB and a few milliseconds per search, so
  * no vector database is needed at this size, and results are exact rather than approximate.
  */
 @Component
@@ -18,24 +20,35 @@ public class InMemoryVectorIndex implements VectorIndex {
 
     private static final Comparator<Hit> BY_SCORE = Comparator.comparingDouble(Hit::score);
 
-    private volatile List<VerseEmbedding> entries = List.of();
+    private volatile List<Verse> verses = List.of();
+
+    /** A verse with all its chunks, so it can appear only once in the results. */
+    private record Verse(String id, List<VerseEmbedding> chunks) {
+    }
 
     @Override
     public void replaceAll(List<VerseEmbedding> embeddings) {
-        entries = List.copyOf(embeddings);
+        Map<String, List<VerseEmbedding>> byVerse = new LinkedHashMap<>();
+        for (VerseEmbedding e : embeddings) byVerse.computeIfAbsent(e.verseId(), id -> new ArrayList<>(1)).add(e);
+        verses = byVerse.entrySet().stream().map(v -> new Verse(v.getKey(), v.getValue())).toList();
     }
 
     @Override
     public List<Hit> search(float[] query, int k) {
         PriorityQueue<Hit> best = new PriorityQueue<>(BY_SCORE);   // worst of the best on top
-        for (VerseEmbedding e : entries) {
-            double score = dot(query, e.vector());
-            if (best.size() < k) {
-                best.add(new Hit(e.verseId(), score));
-            } else if (score > best.element().score()) {
-                best.remove();
-                best.add(new Hit(e.verseId(), score));
+        for (Verse verse : verses) {
+            VerseEmbedding closest = null;
+            double score = Double.NEGATIVE_INFINITY;
+            for (VerseEmbedding chunk : verse.chunks()) {
+                double s = dot(query, chunk.vector());
+                if (s > score) {
+                    score = s;
+                    closest = chunk;
+                }
             }
+            if (closest == null || (best.size() == k && score <= best.element().score())) continue;
+            if (best.size() == k) best.remove();
+            best.add(new Hit(verse.id(), closest.chunkId(), score));
         }
         List<Hit> hits = new ArrayList<>(best);
         hits.sort(BY_SCORE.reversed());
@@ -44,7 +57,7 @@ public class InMemoryVectorIndex implements VectorIndex {
 
     @Override
     public int size() {
-        return entries.size();
+        return verses.size();
     }
 
     /** Vectors have unit length, so the dot product is the cosine similarity. */

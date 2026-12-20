@@ -130,8 +130,10 @@ keeps the ticket open, and the AI stops replying on that conversation until the 
 The Tartam Sagar reader (books, chapters, three scripts, meanings, keyword search, read-aloud) plus question answering.
 
 ```
-startup:   verses (MongoDB) -> one chunk per chaupai -> embed new/changed ones -> vectors in chaupai_embeddings + memory
-question:  embed -> cosine similarity over all verses -> best 10 chaupais -> LLM answers from those only, with citations
+startup:   verses (MongoDB) -> chunks -> embed new/changed ones -> vectors in chaupai_embeddings + memory
+           one chunk per chaupai (verse + meanings), plus chunks for its long explanation when it has one
+question:  embed -> cosine similarity over all chunks -> best 10 chaupais, each by its best chunk
+           -> LLM reads their verse, meanings and explanation, and answers from those only, with citations
 ```
 
 ```
@@ -146,10 +148,10 @@ project2
 ```
 
 - Setup: set `MONGODB_URI` and `OPENAI_API_KEY` in `.env`. The first start embeds every verse in the background (about 33,000 verses,
-  6 to 8 million tokens, roughly $0.15); later starts reuse the stored vectors and embed only new or edited verses.
+  8 to 10 million tokens, roughly $0.20); later starts reuse the stored vectors and embed only new or edited verses.
 - Vectors are written to their own collection (`RAG_COLLECTION`); verse documents are never modified.
-- `VectorIndex` is an exact in-memory search (about 65 MB). Replace the implementation to use Atlas Vector Search or pgvector.
-- The reader API returns encrypted chapters and search results and needs a browser session. Ask shows its 10 source verses as plain text,
+- `VectorIndex` is an exact in-memory search (under 100 MB). Replace the implementation to use Atlas Vector Search or pgvector.
+- The reader API returns encrypted chapters and search results and needs a browser session. Ask shows its 10 source verses (verse and location only) as plain text,
   limited per visitor (`CHAT_RATE_LIMIT_PER_MINUTE`) and by `LLM_DAILY_CAP`.
 - Endpoints: `POST /api/p2/rag/ask/stream` (SSE), `POST /api/p2/rag/ask`, `GET /api/p2/rag/status`, and the reader's `/api/p2/**`.
 - Read-aloud voices: `docker build -t piper piper/`, run it, and set `TTS_URL`. The Hindi voice is licensed for non-commercial use only.

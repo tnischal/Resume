@@ -49,16 +49,18 @@ public class ChaupaiMapper {
     }
 
     /** A verse retrieved for a question, with the number the answer cites it by. */
-    public SourceVerse toSource(Chaupai c, int number, double score) {
+    public SourceVerse toSource(Chaupai c, int number, double score, String explanation) {
         return new SourceVerse(number, score,
                 nz(c.getBookId()), c.getBookName(),
                 nz(c.getPrakaranId()), blankToNull(c.getPrakaranName()),
                 nz(c.getChaupaiId()),
-                VerseTextCleaner.devanagariOnly(c.getChaupai()),
+                // Line breaks are stored as a literal \n; a source is shown on one line.
+                VerseTextCleaner.devanagariOnly(c.getChaupai()).replace("\\n", " "),
                 blankToNull(c.getChaupaiInEnglish()),
                 blankToNull(c.getEnglishMeaning()),
                 blankToNull(c.getHindiMeaning()),
-                blankToNull(c.getNepaliMeaning()));
+                blankToNull(c.getNepaliMeaning()),
+                explanation);
     }
 
     private static int nz(Integer value) {

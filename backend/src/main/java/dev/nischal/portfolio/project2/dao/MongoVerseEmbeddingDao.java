@@ -51,8 +51,8 @@ public class MongoVerseEmbeddingDao implements VerseEmbeddingRepository {
     public void saveAll(String space, List<VerseEmbedding> embeddings) {
         if (embeddings.isEmpty()) return;
         var writes = embeddings.stream()
-                .map(e -> new ReplaceOneModel<>(Filters.eq("_id", e.verseId()),
-                        new Document("_id", e.verseId()).append("space", space).append("textHash", e.textHash())
+                .map(e -> new ReplaceOneModel<>(Filters.eq("_id", e.chunkId()),
+                        new Document("_id", e.chunkId()).append("space", space).append("textHash", e.textHash())
                                 .append("vector", new Binary(pack(e.vector()))),
                         new ReplaceOptions().upsert(true)))
                 .toList();

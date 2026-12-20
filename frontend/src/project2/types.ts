@@ -16,10 +16,6 @@ export type SourceVerse = {
   prakaranName: string | null
   chaupaiId: number
   verse: string
-  transliteration: string | null
-  englishMeaning: string | null
-  hindiMeaning: string | null
-  nepaliMeaning: string | null
 }
 
 export type RagStep = { id: string; title: string; detail: string; ms: number; data: Record<string, unknown> }

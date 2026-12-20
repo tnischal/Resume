@@ -6,8 +6,8 @@ import AskPlayground from './AskPlayground'
 const READER = '/projects/tartam-sagar/reader'
 
 const PREPARE = [
-  { name: 'Read the verses', text: 'Every chaupai is read from MongoDB with its book, chapter, transliteration and meanings.' },
-  { name: 'One chaupai, one chunk', text: 'A verse is short and complete in itself, so it is never split. The meaning is embedded with it, because the verse is old poetic language and questions are asked in everyday words.' },
+  { name: 'Read the verses', text: 'Every chaupai is read from MongoDB with its book, chapter, transliteration, meanings and explanation.' },
+  { name: 'Chunk', text: 'The verse is embedded together with its meanings, because it is old poetic language and questions are asked in everyday words. Long explanations are cut into passages of their own that lead back to the verse.' },
   { name: 'Embed', text: 'text-embedding-3-small turns each chunk into 512 numbers. Texts with similar meaning get similar numbers, in any language.' },
   { name: 'Store', text: 'Vectors go to their own MongoDB collection with a hash of the text. On the next start only new or edited verses are embedded again.' },
 ]
@@ -15,14 +15,14 @@ const PREPARE = [
 const ANSWER = [
   { name: 'Embed the question', text: 'The same model turns the question into 512 numbers.' },
   { name: 'Find the best 10', text: 'The question is compared with every verse by cosine similarity, and the 10 closest are kept.' },
-  { name: 'Build the prompt', text: 'The question and those 10 chaupais, numbered and with their meanings, are sent to the LLM. Nothing else is.' },
+  { name: 'Build the prompt', text: 'The question and those 10 chaupais, numbered and with their meanings and explanations, are sent to the LLM. Nothing else is.' },
   { name: 'Answer with citations', text: 'The LLM reads all 10, writes one answer in the language of the question, and cites the chaupais it used.' },
 ]
 
 const DECISIONS = [
-  { title: 'Search in memory, not a vector database', text: 'At this size an exact search over all vectors takes milliseconds and about 65 MB. The search sits behind a VectorIndex interface, so Atlas Vector Search or pgvector can replace it when the data grows.' },
+  { title: 'Search in memory, not a vector database', text: 'At this size an exact search over all vectors takes milliseconds and under 100 MB. The search sits behind a VectorIndex interface, so Atlas Vector Search or pgvector can replace it when the data grows.' },
   { title: 'Only the retrieved verses count', text: 'With scripture, an invented quotation is worse than no answer. The prompt forbids outside facts, every point needs a citation, and the model is told to say so when the 10 chaupais do not answer the question.' },
-  { title: 'Show the evidence', text: 'All 10 chaupais are shown with their match score, so a reader can check the answer against the text. If the LLM is down or the daily limit is reached, the verses are still returned.' },
+  { title: 'Show the evidence', text: 'All 10 chaupais are listed with their location and a link to the chapter, so a reader can check the answer against the text. If the LLM is down or the daily limit is reached, the verses are still returned.' },
   { title: 'Pay once', text: 'Embedding the whole scripture costs well under a dollar, and stored vectors are reused. A question costs a fraction of a cent, with a per-visitor rate limit and a daily cap.' },
 ]
 

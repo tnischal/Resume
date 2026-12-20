@@ -123,7 +123,8 @@ public class MongoChaupaiDao implements ChaupaiReadRepository, VerseCorpusReposi
     private static Query versesWithMeaning(Criteria criteria) {
         Query query = new Query(criteria.and(F_PRAKARAN_ID).gte(1).and(F_CHAUPAI_ID).gte(1));
         query.fields().include(F_DEVANAGARI, F_ENGLISH, F_BOOK_ID, "bookName", F_PRAKARAN_ID, "prakaranName",
-                F_CHAUPAI_ID, "englishMeaning", "hindiMeaning", "nepaliMeaning");
+                F_CHAUPAI_ID, "englishMeaning", "hindiMeaning", "nepaliMeaning",
+                "englishExplanation", "hindiExplanation");
         return query;
     }
 

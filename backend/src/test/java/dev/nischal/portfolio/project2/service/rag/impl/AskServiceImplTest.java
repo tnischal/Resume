@@ -13,6 +13,7 @@ import dev.nischal.portfolio.project2.dto.rag.SourceVerse;
 import dev.nischal.portfolio.project2.entity.Chaupai;
 import dev.nischal.portfolio.project2.entity.VerseEmbedding;
 import dev.nischal.portfolio.project2.repo.VerseCorpusRepository;
+import dev.nischal.portfolio.project2.service.rag.VerseChunker;
 import dev.nischal.portfolio.project2.service.rag.VerseIndexer;
 import dev.nischal.portfolio.project2.service.reader.ChaupaiMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,8 +39,8 @@ class AskServiceImplTest {
     private final VerseCorpusRepository corpus = mock(VerseCorpusRepository.class);
     private final VerseIndexer indexer = mock(VerseIndexer.class);
     private final InMemoryVectorIndex index = new InMemoryVectorIndex();
-    private final AskServiceImpl service = new AskServiceImpl(embeddings, index, indexer, corpus, new ChaupaiMapper(), llm,
-            new RagProperties(10, true, "c", 200, 50, 500));
+    private final AskServiceImpl service = new AskServiceImpl(embeddings, index, indexer, corpus, new ChaupaiMapper(),
+            new VerseChunker(), llm, new RagProperties(10, true, "c", 200, 50, 500));
 
     @BeforeEach
     void twelveVersesWhereLowerNumbersMatchBetter() {
@@ -66,6 +67,23 @@ class AskServiceImplTest {
         assertThat(answer.cited()).containsExactly(1, 2);   // [11] was never given to the model
         assertThat(answer.tokens()).isEqualTo(125);
         assertThat(steps).extracting(RagStep::id).containsExactly("embed", "search", "load", "answer");
+    }
+
+    @Test
+    void givesTheModelTheExplanationThatMatched() {
+        index.replaceAll(List.of(new VerseEmbedding("v1", "", unit(9)), new VerseEmbedding("v1#en0", "", unit(1))));
+        when(corpus.findByIds(List.of("v1"))).thenAnswer(call -> {
+            Chaupai c = verse("v1");
+            c.setEnglishExplanation("Love alone reaches Paramdham.");
+            return List.of(c);
+        });
+        when(llm.complete(any(), contains("Explanation: Love alone reaches Paramdham."), anyInt())).thenReturn(Optional.of(
+                new LlmCall("test-model", "", "", "Through love [1].", 100, 20, 1, 0.2)));
+
+        AskAnswer answer = service.ask("How is it reached?", step -> { });
+
+        assertThat(answer.answer()).isEqualTo("Through love [1].");
+        assertThat(answer.sources()).singleElement().extracting(SourceVerse::explanation).isEqualTo("Love alone reaches Paramdham.");
     }
 
     @Test

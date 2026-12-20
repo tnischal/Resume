@@ -12,6 +12,7 @@ public final class AnswerPrompt {
 
             Rules:
             - Use only the numbered chaupais (verses) provided. Do not add facts, stories or quotations from anywhere else.
+            - The verse, its meaning and its explanation all count: the answer is often in the meaning or the explanation.
             - Cite every point with the number of the chaupai it comes from, like [1] or [2][5].
             - Read all the chaupais, then write one connected answer; don't list them one by one. Ignore the ones that don't help.
             - If they don't answer the question, say so plainly and mention what the closest ones are about.
@@ -31,6 +32,7 @@ public final class AnswerPrompt {
                     .append(v.verse()).append('\n');
             line(out, "Meaning: ", v.englishMeaning());
             line(out, "अर्थ: ", v.hindiMeaning());
+            line(out, "Explanation: ", v.explanation());
             out.append('\n');
         }
         return out.toString();

@@ -13,12 +13,6 @@ const EXAMPLES = [
   'माया भनेको के हो?',
 ]
 const PENDING = ['Turning the question into a vector', 'Comparing with every chaupai', 'Loading the best chaupais', 'Reading them and writing the answer']
-const LANGS = [
-  { key: 'englishMeaning', label: 'English' },
-  { key: 'hindiMeaning', label: 'हिन्दी' },
-  { key: 'nepaliMeaning', label: 'नेपाली' },
-] as const
-type MeaningKey = (typeof LANGS)[number]['key']
 
 export default function AskPlayground() {
   const [question, setQuestion] = useState('')
@@ -27,7 +21,6 @@ export default function AskPlayground() {
   const [result, setResult] = useState<AskAnswer | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [meaning, setMeaning] = useState<MeaningKey>('englishMeaning')
   const status = useIndexStatus()
   const sourceRefs = useRef<Record<number, HTMLElement | null>>({})
 
@@ -108,21 +101,12 @@ export default function AskPlayground() {
 
       {result && result.sources.length > 0 && (
         <section>
-          <div className="p2-sources-head">
-            <h3>The {result.sources.length} chaupais the AI read</h3>
-            <div role="group" aria-label="Meaning language" className="chips">
-              {LANGS.map((l) => (
-                <button type="button" key={l.key} className={'chip' + (meaning === l.key ? ' accent' : '')} aria-pressed={meaning === l.key}
-                  onClick={() => setMeaning(l.key)}>{l.label}</button>
-              ))}
-            </div>
-          </div>
-          <div className="p2-sources">
+          <h3 className="p2-sources-title">The {result.sources.length} chaupais the AI read</h3>
+          <ol className="card p2-sources">
             {result.sources.map((v) => (
-              <Source key={v.number} verse={v} meaning={v[meaning]} cited={result.cited.includes(v.number)}
-                refTo={(el) => { sourceRefs.current[v.number] = el }} />
+              <Source key={v.number} verse={v} refTo={(el) => { sourceRefs.current[v.number] = el }} />
             ))}
-          </div>
+          </ol>
         </section>
       )}
     </div>
@@ -179,20 +163,13 @@ function Cited({ text, count, onCite }: { text: string; count: number; onCite: (
   )
 }
 
-function Source({ verse: v, meaning, cited, refTo }: {
-  verse: SourceVerse; meaning: string | null; cited: boolean; refTo: (el: HTMLElement | null) => void
-}) {
+/** One line: the verse, and on its right where it is, linking to the chapter. */
+function Source({ verse: v, refTo }: { verse: SourceVerse; refTo: (el: HTMLElement | null) => void }) {
   return (
-    <article className={'card p2-source' + (cited ? ' cited' : '')} tabIndex={-1} ref={refTo}>
-      <header>
-        <span className="p2-num">{v.number}</span>
-        <span>{v.bookName} · प्रकरण {v.prakaranId} · चौपाई {v.chaupaiId}</span>
-        <span className="muted">{Math.round(v.score * 100)}% match{cited && ' · cited'}</span>
-      </header>
-      <p className="p2-verse" lang="hi">{v.verse}</p>
-      {v.transliteration && <p className="p2-roman">{v.transliteration}</p>}
-      <p>{meaning ?? <span className="muted">No meaning in this language yet.</span>}</p>
-      <a href={`${READER}/read/${v.bookId}/${v.prakaranId}`}>Open the chapter</a>
-    </article>
+    <li className="p2-source" tabIndex={-1} ref={refTo}>
+      <span className="p2-num">{v.number}</span>
+      <span className="p2-verse" lang="hi">{v.verse}</span>
+      <a lang="hi" href={`${READER}/read/${v.bookId}/${v.prakaranId}`}>{v.bookName.replace(/\s*\([^)]*\)/, '')} · प्रकरण {v.prakaranId} · चौपाई {v.chaupaiId}</a>
+    </li>
   )
 }
