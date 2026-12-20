@@ -111,6 +111,25 @@ public class HelpDeskService {
         return new HitlResult(t, actions, tracker.drain());
     }
 
+    /**
+     * "Continue chatting": the Help Desk person replies to the customer and keeps the ticket open.
+     * No money moves and nothing is decided; the AI stops answering this conversation until the
+     * ticket is accepted or rejected.
+     */
+    public HitlResult message(Long ticketId, String reply, String actor) {
+        if (reply == null || reply.isBlank()) throw new IllegalArgumentException("Message is empty");
+        tracker.start();
+        Ticket t = ticket(ticketId);
+        if (t.getConversationId() == null) throw new IllegalStateException("Ticket T-" + ticketId + " has no conversation to reply to");
+        List<String> actions = new ArrayList<>();
+        if (!t.isLiveChat()) actions.add("Help desk joined the chat; AI paused for this conversation");
+        tickets.markLiveChat(t);
+        postAgentReply(t, reply.strip());
+        actions.add("Message posted to customer chat; ticket stays OPEN");
+        audit.log(t.getConversationId(), actor, "HELP_DESK_MESSAGE", "T-" + t.getId());
+        return new HitlResult(t, actions, tracker.drain());
+    }
+
     public HitlResult reject(Long ticketId, String reply, String note, String actor) {
         tracker.start();
         Ticket t = ticket(ticketId);

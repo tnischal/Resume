@@ -16,6 +16,8 @@ type Props = {
 }
 
 /** A plain chatbot window. The only customer control is "who is sending this message". */
+const LIVE = 'Live shopper'
+
 export default function ChatPanel({ customers, selectedId, onSelect, messages, pending, running, onSend, onNewConversation, scenarios, activeScenario, onScenario }: Props) {
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -39,7 +41,12 @@ export default function ChatPanel({ customers, selectedId, onSelect, messages, p
         <label className="sender">
           <span>Sending as</span>
           <select value={selectedId ?? ''} onChange={(e) => onSelect(Number(e.target.value))} disabled={running}>
-            {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <optgroup label="Story customers">
+              {customers.filter((c) => c.persona !== LIVE).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </optgroup>
+            <optgroup label="Live shoppers (random traffic)">
+              {customers.filter((c) => c.persona === LIVE).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </optgroup>
           </select>
         </label>
         <button className="btn sm ghost" onClick={onNewConversation} disabled={running} title="Start a fresh conversation">New chat</button>

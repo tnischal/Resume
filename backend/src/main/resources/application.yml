@@ -23,6 +23,13 @@ app:
   demo:
     # Small pause between pipeline steps so visitors can watch the trace stream in.
     step-delay-ms: 280
+  traffic:
+    # Background store traffic for the 10 "Live shopper" customers: one random event per interval.
+    interval-ms: ${TRAFFIC_INTERVAL_MS:3500}
+    # Stop creating new orders past this many (statuses keep moving); reset the sandbox to start over.
+    max-orders: ${TRAFFIC_MAX_ORDERS:90}
+    # Pause when nobody has polled the feed for this long, so an idle server stays quiet.
+    idle-pause-ms: 120000
   rate-limit:
     chat-per-minute: 20
   llm:

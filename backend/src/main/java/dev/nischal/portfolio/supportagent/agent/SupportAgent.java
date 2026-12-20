@@ -130,6 +130,29 @@ public class SupportAgent {
                 "ok", Map.of("customerId", customerId, "conversationId", conversationId,
                         "maskedText", masked.text(), "maskedEntities", masked.masked()));
 
+        // Live chat: a Help Desk person is talking to this customer, so the AI stays quiet.
+        Optional<Ticket> live = tickets.liveChat(conversationId);
+        if (live.isPresent()) {
+            Ticket lt = live.get();
+            rec.step("decision", "Help desk is chatting live (T-" + lt.getId() + ")",
+                    "AI paused: the message goes straight to the help desk specialist", "warn",
+                    Map.of("ticketId", lt.getId(), "queue", lt.getQueue(), "status", lt.getStatus(),
+                            "why", "Help desk chose \"Continue chatting\"; the AI resumes after the ticket is accepted or rejected"));
+            audit.log(conversationId, "agent", "LIVE_CHAT_FORWARD", "Customer message forwarded to T-" + lt.getId());
+            long latency = System.currentTimeMillis() - started;
+            Map<String, Object> stats = new LinkedHashMap<>();
+            stats.put("latencyMs", latency);
+            stats.put("llmModel", "none (human handling)");
+            stats.put("inputTokens", 0);
+            stats.put("outputTokens", 0);
+            stats.put("costUsd", 0);
+            List<DbChange> diff = tracker.drain();
+            stats.put("rowsChanged", diff.size());
+            rec.step("reply", "No bot reply (human is handling)", "Waiting for the help desk specialist", "ok", Map.of("stats", stats));
+            return new AgentResult(conversationId, "(No bot reply: a help desk specialist is chatting with this customer.)",
+                    "human", "LIVE_CHAT", diff, rec.events(), stats);
+        }
+
         // 2. Guardrails ---------------------------------------------------------------------
         Guardrails.Result guard = guardrails.check(masked.text());
         if (guard.injection()) {

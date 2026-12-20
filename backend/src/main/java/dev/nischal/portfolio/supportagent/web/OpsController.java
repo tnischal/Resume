@@ -50,6 +50,11 @@ public class OpsController {
         return helpDesk.approve(id, r.reply(), "help-desk-agent");
     }
 
+    @PostMapping("/tickets/{id}/message")
+    public HelpDeskService.HitlResult message(@PathVariable Long id, @RequestBody HitlRequest r) {
+        return helpDesk.message(id, r.reply(), "help-desk-agent");
+    }
+
     @PostMapping("/tickets/{id}/reject")
     public HelpDeskService.HitlResult reject(@PathVariable Long id, @RequestBody HitlRequest r) {
         return helpDesk.reject(id, r.reply(), r.note(), "help-desk-agent");

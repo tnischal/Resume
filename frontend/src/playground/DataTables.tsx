@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { CustomerSummary, Order, Payment, Refund, Shipment } from './types'
 import { money, tierColor } from './ui'
@@ -25,8 +25,36 @@ export default function DataTables() {
   const [tab, setTab] = useState<TabId>('orders')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
+  // Rows that were inserted or changed since the last load glow for a moment (live traffic, chat, help desk).
+  const seen = useRef<Map<string, string> | null>(null)
+  const [flash, setFlash] = useState<Set<string>>(new Set())
+
   const load = useCallback(() => {
-    api.get<Tables>('/api/p1/admin/tables').then(setData).catch(() => setData(null))
+    api.get<Tables>('/api/p1/admin/tables').then((t) => {
+      const next = new Map<string, string>()
+      const changed = new Set<string>()
+      for (const k of Object.keys(t) as TabId[]) {
+        for (const row of t[k] as { id: number }[]) {
+          const key = `${k}:${row.id}`
+          const sig = JSON.stringify(row)
+          next.set(key, sig)
+          if (seen.current && seen.current.get(key) !== sig) changed.add(key)
+        }
+      }
+      seen.current = next
+      // Newest first, so live traffic shows up at the top.
+      setData({
+        customers: t.customers,
+        orders: [...t.orders].sort((a, b) => b.id - a.id),
+        payments: [...t.payments].sort((a, b) => b.id - a.id),
+        shipments: [...t.shipments].sort((a, b) => b.id - a.id),
+        refunds: [...t.refunds].sort((a, b) => b.id - a.id),
+      })
+      if (changed.size) {
+        setFlash(changed)
+        setTimeout(() => setFlash((cur) => (cur === changed ? new Set() : cur)), 2500)
+      }
+    }).catch(() => setData(null))
   }, [])
 
   useEffect(() => {
@@ -62,8 +90,8 @@ export default function DataTables() {
       <div className="dt-body">
         {tab === 'customers' && (
           <>
-            <Table head={['id', 'name', 'persona', 'account age', 'orders', 'trust score', 'flags']}
-              rows={data.customers.map((c) => [c.id, c.name, c.persona, `${c.accountAgeDays} days`, c.orderCount,
+            <Table flash={flash} tab={tab} head={['id', 'name', 'persona', 'account age', 'orders', 'trust score', 'flags']}
+              ids={data.customers.map((c) => c.id)} rows={data.customers.map((c) => [c.id, c.name, c.persona, `${c.accountAgeDays} days`, c.orderCount,
                 <b key="t" style={{ color: tierColor(c.trustTier) }}>{c.trustScore} · {c.trustTier}</b>,
                 [c.vip && 'VIP', c.flagged && '🚩 flagged'].filter(Boolean).join(' ') || '—'])} />
             <AddCustomer onAdd={add} />
@@ -71,30 +99,30 @@ export default function DataTables() {
         )}
         {tab === 'orders' && (
           <>
-            <Table head={['id', 'customer', 'item', 'amount', 'status', 'ordered']}
-              rows={data.orders.map((o) => [o.id, custName(o.customerId), o.item, money(o.amount), <Status key="s" v={o.status} />, new Date(o.createdAt).toLocaleDateString()])} />
+            <Table flash={flash} tab={tab} head={['id', 'customer', 'item', 'amount', 'status', 'ordered']}
+              ids={data.orders.map((o) => o.id)} rows={data.orders.map((o) => [o.id, custName(o.customerId), o.item, money(o.amount), <Status key="s" v={o.status} />, new Date(o.createdAt).toLocaleDateString()])} />
             <AddOrder customers={data.customers} enums={enums} onAdd={add} />
           </>
         )}
         {tab === 'payments' && (
           <>
-            <Table head={['id', 'order', 'amount', 'status', 'method']}
-              rows={data.payments.map((p) => [p.id, `#${p.orderId}`, money(p.amount), <Status key="s" v={p.status} />, p.method])} />
+            <Table flash={flash} tab={tab} head={['id', 'order', 'amount', 'status', 'method']}
+              ids={data.payments.map((p) => p.id)} rows={data.payments.map((p) => [p.id, `#${p.orderId}`, money(p.amount), <Status key="s" v={p.status} />, p.method])} />
             <AddPayment orders={data.orders} enums={enums} onAdd={add} />
           </>
         )}
         {tab === 'shipments' && (
           <>
-            <Table head={['id', 'order', 'carrier', 'tracking', 'status', 'proof', 'last scan']}
-              rows={data.shipments.map((s) => [s.id, `#${s.orderId}`, s.carrier, s.trackingNo, <Status key="s" v={s.status} />, s.proofOfDelivery,
+            <Table flash={flash} tab={tab} head={['id', 'order', 'carrier', 'tracking', 'status', 'proof', 'last scan']}
+              ids={data.shipments.map((s) => s.id)} rows={data.shipments.map((s) => [s.id, `#${s.orderId}`, s.carrier, s.trackingNo, <Status key="s" v={s.status} />, s.proofOfDelivery,
                 `${new Date(s.lastScanAt).toLocaleDateString()} · ${s.lastScanLocation ?? ''}`])} />
             <AddShipment orders={data.orders} enums={enums} onAdd={add} />
           </>
         )}
         {tab === 'refunds' && (
           <>
-            <Table head={['id', 'order', 'amount', 'status', 'reason']}
-              rows={data.refunds.map((r) => [r.id, `#${r.orderId}`, money(r.amount), <Status key="s" v={r.status} />, r.reason])} />
+            <Table flash={flash} tab={tab} head={['id', 'order', 'amount', 'status', 'reason']}
+              ids={data.refunds.map((r) => r.id)} rows={data.refunds.map((r) => [r.id, `#${r.orderId}`, money(r.amount), <Status key="s" v={r.status} />, r.reason])} />
             <AddRefund orders={data.orders} enums={enums} onAdd={add} />
           </>
         )}
@@ -106,14 +134,14 @@ export default function DataTables() {
 
 type Add = (label: string, url: string, body: unknown) => Promise<void>
 
-function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+function Table({ head, rows, ids, tab, flash }: { head: string[]; rows: React.ReactNode[][]; ids: number[]; tab: TabId; flash: Set<string> }) {
   return (
     <div className="dt-scroll">
       <table className="dt-table">
         <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={head.length} className="muted">No rows yet.</td></tr>}
-          {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}
+          {rows.map((r, i) => <tr key={ids[i]} className={flash.has(`${tab}:${ids[i]}`) ? 'dt-flash' : undefined}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}
         </tbody>
       </table>
     </div>

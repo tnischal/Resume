@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { projects } from '../data/projects'
 import Playground from '../playground/Playground'
 import DataTables from '../playground/DataTables'
+import LiveTraffic from '../playground/LiveTraffic'
 
 const FLOW = [
   { id: 'input', name: 'Input & PII masking', text: 'The message is saved and emails, phone and card numbers are masked before anything is logged or sent to an LLM.' },
@@ -278,9 +279,12 @@ export default function ProjectDetail() {
           <span className="eyebrow">Playground data</span>
           <h2 className="section-title">The tables the agent reads</h2>
           <p className="lead">
-            These are the live sandbox tables. Add your own rows at the bottom of any table: they're saved in the app's in-memory database
-            until the sandbox is reset or the server restarts. Then chat about them in the playground below.
+            These are the live sandbox tables. Like a real shop, they never sit still: ten "live shoppers" place orders, get deliveries,
+            send items back and receive refunds at random, and each change is published as a Kafka-style event (feed below). Rows that
+            just changed glow. You can add your own rows at the bottom of any table (kept in memory until the sandbox is reset), then chat
+            about them, or as any live shopper, in the playground.
           </p>
+          <LiveTraffic />
           <DataTables />
         </div>
       </section>

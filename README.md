@@ -73,6 +73,19 @@ Key endpoints: `POST /api/p1/chat/stream` (SSE), `POST /api/p1/chat`, `GET /api/
 `POST /api/p1/tickets/{id}/approve|reject`, `GET /api/p1/notifications`, `GET /api/p1/dashboard`,
 `GET /api/p1/admin/tables` (sample tables), `/api/p1/admin/**` (add customers/orders/payments/shipments/refunds, returns the DB diff), `POST /api/p1/admin/sandbox/reset`.
 
+### Live store traffic
+
+Ten "Live shopper" customers generate random shop activity in the background (`TrafficSimulator`):
+purchases, payments (some declined), label/in-transit/delivered scans, returns, partial credits and refunds.
+Every event goes through the same services as manual edits, so Trust Score hooks fire, and each one names
+its Kafka topic, producer and consumers. Feed: `GET /api/p1/traffic?after=<id>`, `POST /api/p1/traffic/pause|resume`.
+It idles when nobody has the page open. Tune with `TRAFFIC_INTERVAL_MS` and `TRAFFIC_MAX_ORDERS`.
+
+### Help Desk live chat
+
+Help Desk tickets default to **Continue chatting**: `POST /api/p1/tickets/{id}/message` posts to the customer's chat and
+keeps the ticket open, and the AI stops replying on that conversation until the ticket is accepted or rejected.
+
 ## Production notes (AWS)
 
 - Postgres: set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (driver included).

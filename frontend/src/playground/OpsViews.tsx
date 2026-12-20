@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
-import type { CustomerSummary, DbChange, Notification, Ticket } from './types'
+import type { ChatMessage, CustomerSummary, DbChange, Notification, Ticket } from './types'
 import { money, priorityColor, queueColor, timeAgo, tierColor, tierOf } from './ui'
 
 type Mutation = (label: string, changes: DbChange[], actions?: string[]) => void
@@ -8,25 +8,68 @@ type Dashboard = { openByQueue: Record<string, number>; byStatus: Record<string,
 
 type HitlResult = { actions: string[]; dbChanges: DbChange[] }
 
-function TicketCard({ t, customers, onMutation, approveLabel = 'Approve & send', rejectLabel = 'Reject' }: {
+type Mode = 'chat' | 'approve' | 'reject'
+
+/** Live transcript of the ticket's conversation, so the Help Desk sees what the customer says. */
+function Transcript({ conversationId, refreshKey }: { conversationId: string; refreshKey: number }) {
+  const [msgs, setMsgs] = useState<ChatMessage[]>([])
+  const boxRef = useRef<HTMLDivElement>(null)
+  const load = useCallback(() => {
+    api.get<ChatMessage[]>(`/api/p1/conversations/${conversationId}/messages`).then(setMsgs).catch(() => {})
+  }, [conversationId])
+  useEffect(() => { load() }, [load, refreshKey])
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) load() }, 4000)
+    return () => clearInterval(t)
+  }, [load])
+  useEffect(() => { boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight }) }, [msgs.length])
+  if (!msgs.length) return null
+  return (
+    <div className="hd-transcript" ref={boxRef}>
+      {msgs.map((m) => (
+        <div key={m.id} className={'hd-line ' + m.role.toLowerCase()}>
+          <b>{m.role === 'CUSTOMER' ? 'Customer' : m.role === 'BOT' ? 'AI bot' : 'You'}</b>
+          <span>{m.text}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TicketCard({ t, customers, onMutation, approveLabel = 'Accept & send', rejectLabel = 'Reject' }: {
   t: Ticket; customers: CustomerSummary[]; onMutation: Mutation; approveLabel?: string; rejectLabel?: string
 }) {
+  // "Continue chatting" is the default: talk to the customer, verify, then accept or reject later.
+  const canChat = !!t.conversationId
+  const [mode, setMode] = useState<Mode>(canChat ? 'chat' : 'approve')
+  const [chatText, setChatText] = useState('')
   const [reply, setReply] = useState(t.suggestedReply ?? '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [sent, setSent] = useState(0)
   const cust = customers.find((c) => c.id === t.customerId)
   const open = t.status === 'OPEN'
 
-  const act = async (kind: 'approve' | 'reject') => {
+  const post = async (kind: 'approve' | 'reject' | 'message', body: object, label: string) => {
     setBusy(true)
     setErr(null)
     try {
-      const r = await api.post<HitlResult>(`/api/p1/tickets/${t.id}/${kind}`, { reply, note: kind === 'reject' ? 'Rejected in playground' : undefined })
-      onMutation(`Help desk: ${kind} T-${t.id}`, r.dbChanges, r.actions)
+      const r = await api.post<HitlResult>(`/api/p1/tickets/${t.id}/${kind}`, body)
+      onMutation(label, r.dbChanges, r.actions)
+      return true
     } catch (e) {
       setErr((e as Error).message)
+      return false
     } finally {
       setBusy(false)
+    }
+  }
+
+  const sendChat = async () => {
+    if (!chatText.trim()) return
+    if (await post('message', { reply: chatText.trim() }, `Help desk: message on T-${t.id}`)) {
+      setChatText('')
+      setSent((n) => n + 1)
     }
   }
 
@@ -36,6 +79,7 @@ function TicketCard({ t, customers, onMutation, approveLabel = 'Approve & send',
         <span className="tid">T-{t.id}</span>
         <span className="pill" style={{ color: queueColor(t.queue), borderColor: queueColor(t.queue) }}>{t.queue.replace('_', ' ')}</span>
         <span className="pill" style={{ color: priorityColor(t.priority), borderColor: priorityColor(t.priority) }}>{t.priority}</span>
+        {open && t.liveChat && <span className="pill live-pill">● LIVE CHAT · AI paused</span>}
         {!open && <span className="pill muted">{t.status}</span>}
         <span className="tago">{timeAgo(t.createdAt)}</span>
       </div>
@@ -55,13 +99,58 @@ function TicketCard({ t, customers, onMutation, approveLabel = 'Approve & send',
       )}
       {open ? (
         <>
-          <label className="field-label">Reply to customer (AI draft, edit before sending)</label>
-          <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} />
-          <div className="ticket-actions">
-            <button className="btn sm primary" disabled={busy} onClick={() => act('approve')}>✓ {approveLabel}</button>
-            <button className="btn sm" disabled={busy} onClick={() => act('reject')}>✕ {rejectLabel}</button>
-            {err && <span className="err">{err}</span>}
+          <div className="hd-modes" role="tablist">
+            {canChat && (
+              <button role="tab" aria-selected={mode === 'chat'} className={mode === 'chat' ? 'active chat' : ''} onClick={() => setMode('chat')}>💬 Continue chatting</button>
+            )}
+            <button role="tab" aria-selected={mode === 'approve'} className={mode === 'approve' ? 'active approve' : ''} onClick={() => setMode('approve')}>✓ {approveLabel}</button>
+            <button role="tab" aria-selected={mode === 'reject'} className={mode === 'reject' ? 'active reject' : ''} onClick={() => setMode('reject')}>✕ {rejectLabel}</button>
           </div>
+
+          {mode === 'chat' && (
+            <>
+              <Transcript conversationId={t.conversationId} refreshKey={sent} />
+              <div className="hd-hint">
+                Ask questions, request photos or verify details. The ticket stays open and the AI stops replying to
+                this customer while you chat. Accept or reject when you're ready.
+              </div>
+              <form className="hd-chat" onSubmit={(e) => { e.preventDefault(); sendChat() }}>
+                <input value={chatText} onChange={(e) => setChatText(e.target.value)} maxLength={2000}
+                  placeholder={`Message ${cust?.name.split(' ')[0] ?? 'customer'}…`} disabled={busy} />
+                <button className="btn sm primary" type="submit" disabled={busy || !chatText.trim()}>Send</button>
+              </form>
+              <div className="ticket-actions">
+                {t.suggestedReply && <button className="link-btn small" type="button" onClick={() => setChatText(t.suggestedReply)}>Use AI draft</button>}
+                {err && <span className="err">{err}</span>}
+              </div>
+            </>
+          )}
+
+          {mode === 'approve' && (
+            <>
+              <label className="field-label">Final reply to customer (AI draft, edit before sending)</label>
+              <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} />
+              <div className="ticket-actions">
+                <button className="btn sm primary" disabled={busy}
+                  onClick={() => post('approve', { reply }, `Help desk: accept T-${t.id}`)}>✓ {approveLabel}</button>
+                <span className="muted small">Runs <span className="mono">{t.suggestedAction ?? 'NONE'}</span> and closes the ticket</span>
+                {err && <span className="err">{err}</span>}
+              </div>
+            </>
+          )}
+
+          {mode === 'reject' && (
+            <>
+              <label className="field-label">Final reply to customer (optional)</label>
+              <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} />
+              <div className="ticket-actions">
+                <button className="btn sm" disabled={busy}
+                  onClick={() => post('reject', { reply, note: 'Rejected in playground' }, `Help desk: reject T-${t.id}`)}>✕ {rejectLabel}</button>
+                <span className="muted small">No action runs; the ticket closes</span>
+                {err && <span className="err">{err}</span>}
+              </div>
+            </>
+          )}
         </>
       ) : (
         t.resolutionNote && <div className="muted small">Resolution: {t.resolutionNote}</div>
@@ -112,7 +201,7 @@ export function HelpDeskView({ tickets, customers, onMutation }: { tickets: Tick
     <div className="ops">
       <div className="ops-intro">
         <b>Human in the loop.</b> The AI opened these tickets with a summary, root cause, risk breakdown and a draft reply.
-        Approving runs the suggested action (e.g. releases the refund) and posts your reply into the customer's chat.
+        Start with <b>Continue chatting</b> to talk to the customer and verify; the AI pauses while you do. Then <b>Accept</b> (runs the suggested action, e.g. releases the refund) or <b>Reject</b>.
       </div>
       <TicketList tickets={tickets.filter((t) => t.queue === 'HELP_DESK' || t.queue === 'WAREHOUSE')} customers={customers}
         onMutation={onMutation} empty="Queue is empty. Try the “Story changes across turns” or “Prompt injection” chips in the chat." />

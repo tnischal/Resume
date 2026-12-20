@@ -161,6 +161,20 @@ public class DataService {
         return s;
     }
 
+    /** A carrier scan: new status, optional proof, and where the parcel was scanned. */
+    public Shipment scanShipment(Long shipmentId, ShipmentStatus status, ProofOfDelivery proof, String location, String actor) {
+        Shipment s = shipments.findById(shipmentId).orElseThrow(() -> new NoSuchElementException("shipment " + shipmentId));
+        Map<String, Object> before = tracker.snapshot(s);
+        s.setStatus(status);
+        if (proof != null) s.setProofOfDelivery(proof);
+        s.setLastScanAt(Instant.now());
+        if (location != null) s.setLastScanLocation(location);
+        shipments.save(s);
+        tracker.updated("shipments", s.getId(), before, s);
+        audit.log(null, actor, "SHIPMENT_SCAN", "shipment " + shipmentId + " -> " + status + (location == null ? "" : " @ " + location));
+        return s;
+    }
+
     public Refund createRefund(Long orderId, BigDecimal amount, RefundStatus status, String reason, String errorCode, String actor) {
         order(orderId);
         Refund r = new Refund();

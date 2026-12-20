@@ -42,6 +42,8 @@ public class Ticket {
     private String riskBreakdown;
     @Column(length = 2000)
     private String resolutionNote;
+    /** True once a Help Desk person has started chatting with the customer; the AI then stays quiet. */
+    private boolean liveChat;
     private Instant createdAt;
     private Instant resolvedAt;
 }

@@ -66,6 +66,7 @@ export type Ticket = {
   trustScore: number | null
   riskBreakdown: string | null
   resolutionNote: string | null
+  liveChat: boolean
   createdAt: string
 }
 

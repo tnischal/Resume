@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class TicketService {
@@ -24,6 +25,21 @@ public class TicketService {
         t.setCreatedAt(Instant.now());
         repo.save(t);
         tracker.inserted("tickets", t.getId(), t);
+        return t;
+    }
+
+    /** The open ticket on this conversation that a Help Desk person is chatting on, if any. */
+    public Optional<Ticket> liveChat(String conversationId) {
+        if (conversationId == null) return Optional.empty();
+        return repo.findFirstByConversationIdAndStatusAndLiveChatTrueOrderByIdDesc(conversationId, Enums.TicketStatus.OPEN);
+    }
+
+    public Ticket markLiveChat(Ticket t) {
+        if (t.isLiveChat()) return t;
+        Map<String, Object> before = tracker.snapshot(t);
+        t.setLiveChat(true);
+        repo.save(t);
+        tracker.updated("tickets", t.getId(), before, t);
         return t;
     }
 
