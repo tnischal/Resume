@@ -23,9 +23,19 @@ const SUGGESTIONS = [
 export default function ChatPanel({ customer, detail, messages, pending, running, lastResult, onSend, onNewConversation }: Props) {
   const [text, setText] = useState('')
   const [showHistory, setShowHistory] = useState(false)
-  const endRef = useRef<HTMLDivElement>(null)
+  const logRef = useRef<HTMLDivElement>(null)
+  const lastCount = useRef(0)
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [messages, pending, running])
+  // Scroll only the chat log itself, and only when a message or reply arrives.
+  // Never scroll the page: that pulled visitors down to the playground on load and on every poll.
+  useEffect(() => {
+    const count = messages.length + (pending ? 1 : 0)
+    if (count !== lastCount.current || running) {
+      lastCount.current = count
+      const el = logRef.current
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    }
+  }, [messages, pending, running])
 
   if (!customer) return <div className="empty">Loading customers…</div>
 
@@ -80,7 +90,7 @@ export default function ChatPanel({ customer, detail, messages, pending, running
         </div>
       )}
 
-      <div className="messages">
+      <div className="messages" ref={logRef}>
         {messages.length === 0 && !pending && (
           <div className="empty">Start a conversation as <b>{customer.name}</b>, or run a scenario above.</div>
         )}
@@ -96,7 +106,6 @@ export default function ChatPanel({ customer, detail, messages, pending, running
             <div className="msg bot"><div className="msg-role">Support bot</div><div className="msg-bubble typing"><span /><span /><span /></div></div>
           </>
         )}
-        <div ref={endRef} />
       </div>
       {lastResult && !running && (
         <div className="reply-meta">
