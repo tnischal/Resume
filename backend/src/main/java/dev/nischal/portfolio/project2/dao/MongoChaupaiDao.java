@@ -116,6 +116,11 @@ public class MongoChaupaiDao implements ChaupaiReadRepository, VerseCorpusReposi
     }
 
     @Override
+    public long countVerses() {
+        return mongo.template().count(versesWithMeaning(new Criteria()), Chaupai.class);
+    }
+
+    @Override
     public List<Chaupai> findByIds(Collection<String> ids) {
         return mongo.template().find(versesWithMeaning(Criteria.where("_id").in(ids)), Chaupai.class);
     }

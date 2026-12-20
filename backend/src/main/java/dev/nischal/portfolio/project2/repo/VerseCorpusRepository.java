@@ -12,6 +12,9 @@ public interface VerseCorpusRepository {
     /** Streams every real verse (no heading rows) with its meanings and explanations. */
     void forEachVerse(Consumer<Chaupai> action);
 
+    /** How many real verses there are. */
+    long countVerses();
+
     /** The verses with these ids, in no particular order. */
     List<Chaupai> findByIds(Collection<String> ids);
 }

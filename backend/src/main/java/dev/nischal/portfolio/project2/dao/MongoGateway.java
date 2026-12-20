@@ -41,6 +41,11 @@ public class MongoGateway {
         return template != null;
     }
 
+    MongoClient client() {
+        template();   // same "not connected" error
+        return client;
+    }
+
     MongoTemplate template() {
         if (template == null) {
             throw new ServiceUnavailableException("The scripture database is not connected: set MONGODB_URI on the server.");

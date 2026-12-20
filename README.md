@@ -130,10 +130,10 @@ keeps the ticket open, and the AI stops replying on that conversation until the 
 The Tartam Sagar reader (books, chapters, three scripts, meanings, keyword search, read-aloud) plus question answering.
 
 ```
-startup:   verses (MongoDB) -> chunks -> embed new/changed ones -> chaupai_embeddings (BSON float32 vectors)
+startup:   verses (MongoDB) -> chunks -> embed new/changed ones -> chaupai_embeddings (BSON int8 vectors, ~600 bytes a chunk)
            chunks: the verse, its English meaning, its Hindi meaning, each passage of its explanation (on their own)
            -> Atlas Vector Search index on that collection (the app creates it)
-question:  embed -> $vectorSearch (nearest 100 chunks) -> group by verse, best chunk counts -> best 10 chaupais
+question:  embed -> $vectorSearch (exact by default, nearest 100 chunks) -> group by verse, best chunk counts -> best 10 chaupais
            -> LLM reads their verse, meanings and explanation, and answers from those only, with citations
 ```
 
@@ -158,8 +158,13 @@ project2
 
 ### Atlas Vector Search setup
 
-1. Use a MongoDB Atlas cluster (the free tier works). The vectors need about 250 MB next to about 100 MB of verses; if the free
-   tier's 512 MB gets tight, set `OPENAI_EMBEDDING_DIMENSIONS=256` to halve them.
+1. Use a MongoDB Atlas cluster; the free tier works. Atlas counts uncompressed data plus indexes against its 512 MB. Each chunk
+   is stored as `{ _id, h, v }` with an int8 vector (scalar-quantized, cosine ranking almost unchanged), about 600 bytes, so
+   the 107,000 chunks take about 65 MB next to about 100 MB of verses. Before embedding, the app adds up the cluster's
+   usage and stops with a clear message instead of passing 90% of `RAG_STORAGE_LIMIT_MB` (default 512).
+   Vectors written by an older version (float32, 2.3 KB a chunk) are dropped automatically and embedded again.
+   Search runs exact (ENN, `RAG_ATLAS_EXACT=true`): about 40 ms over 107,000 chunks locally, and the same top 10 as the
+   in-memory search. `false` switches to the approximate HNSW index, the right choice once the data grows much larger.
 2. Give the app's database user `readWrite` on the database (it reads the verses, writes `chaupai_embeddings` and creates the
    search index). Allow the server's IP under Network Access.
 3. Put the `mongodb+srv://...` connection string in `MONGODB_URI` and start the app. It creates the collection and the index
@@ -171,8 +176,7 @@ project2
    ```json
    {
      "fields": [
-       { "type": "vector", "path": "vector", "numDimensions": 512, "similarity": "cosine" },
-       { "type": "filter", "path": "space" }
+       { "type": "vector", "path": "v", "numDimensions": 512, "similarity": "cosine" }
      ]
    }
    ```

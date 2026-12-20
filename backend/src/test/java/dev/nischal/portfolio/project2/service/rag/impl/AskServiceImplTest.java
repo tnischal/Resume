@@ -40,11 +40,11 @@ class AskServiceImplTest {
     private final VerseIndexer indexer = mock(VerseIndexer.class);
     private final InMemoryVectorIndex index = new InMemoryVectorIndex();
     private final AskServiceImpl service = new AskServiceImpl(embeddings, index, indexer, corpus, new ChaupaiMapper(),
-            new VerseChunker(), llm, new RagProperties(10, true, "c", "memory", "i", 200, 50, 500));
+            new VerseChunker(), llm, new RagProperties(10, true, "c", "memory", "i", true, 0, 200, 50, 500));
 
     @BeforeEach
     void twelveVersesWhereLowerNumbersMatchBetter() {
-        index.replaceAll(IntStream.rangeClosed(1, 12).mapToObj(i -> new VerseEmbedding("v" + i, "", unit(i))).toList());
+        index.replaceAll(IntStream.rangeClosed(1, 12).mapToObj(i -> new VerseEmbedding("v" + i, 0L, unit(i))).toList());
         when(embeddings.space()).thenReturn("test/2");
         when(embeddings.embed(any())).thenReturn(new EmbeddingResult(List.of(unit(0)), 5, 0.1));
         when(llm.model()).thenReturn("test-model");
@@ -71,7 +71,7 @@ class AskServiceImplTest {
 
     @Test
     void givesTheModelTheExplanationThatMatched() {
-        index.replaceAll(List.of(new VerseEmbedding("v1", "", unit(9)), new VerseEmbedding("v1#ee0", "", unit(1))));
+        index.replaceAll(List.of(new VerseEmbedding("v1", 0L, unit(9)), new VerseEmbedding("v1#ee0", 0L, unit(1))));
         when(corpus.findByIds(List.of("v1"))).thenAnswer(call -> {
             Chaupai c = verse("v1");
             c.setEnglishExplanation("Love alone reaches Paramdham.");

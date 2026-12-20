@@ -9,7 +9,7 @@ const PREPARE = [
   { name: 'Read the verses', text: 'Every chaupai is read from MongoDB with its book, chapter, transliteration, meanings and explanation.' },
   { name: 'Chunk', text: 'The verse, its English meaning, its Hindi meaning and each passage of its explanation are embedded on their own, so one vector stands for one kind of text. Every chunk id starts with the verse id.' },
   { name: 'Embed', text: 'text-embedding-3-small turns each chunk into 512 numbers. Texts with similar meaning get similar numbers, in any language.' },
-  { name: 'Store', text: 'Vectors go to their own MongoDB collection as BSON float32 vectors, with a hash of the text. Atlas indexes them for Vector Search; on the next start only new or edited chunks are embedded again.' },
+  { name: 'Store', text: 'Vectors go to their own MongoDB collection as BSON int8 vectors (scalar-quantized, about 600 bytes a chunk), with a hash of the text. Atlas indexes them for Vector Search; on the next start only new or edited chunks are embedded again.' },
 ]
 
 const ANSWER = [

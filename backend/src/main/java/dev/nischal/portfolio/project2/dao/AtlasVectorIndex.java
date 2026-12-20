@@ -4,7 +4,6 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.SearchIndexModel;
 import com.mongodb.client.model.SearchIndexType;
 import dev.nischal.portfolio.common.exception.ServiceUnavailableException;
-import dev.nischal.portfolio.common.llm.EmbeddingClient;
 import dev.nischal.portfolio.common.llm.EmbeddingProperties;
 import dev.nischal.portfolio.project2.config.RagProperties;
 import dev.nischal.portfolio.project2.entity.VerseEmbedding;
@@ -16,15 +15,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
-import static dev.nischal.portfolio.project2.dao.MongoVerseEmbeddingDao.SPACE;
 import static dev.nischal.portfolio.project2.dao.MongoVerseEmbeddingDao.VECTOR;
-import static dev.nischal.portfolio.project2.dao.MongoVerseEmbeddingDao.VERSE_ID;
 
 /**
- * Searches the stored chunks with Atlas Vector Search ({@code $vectorSearch}), an approximate (HNSW) nearest-neighbour
- * index kept by Atlas next to the collection. The app creates the index itself; see {@link #definition()}.
+ * Searches the stored chunks with Atlas Vector Search ({@code $vectorSearch}). By default it runs exact (ENN): it
+ * compares the question with every chunk, which takes tens of milliseconds at this size and returns the true top 10.
+ * With {@code RAG_ATLAS_EXACT=false} it uses the approximate HNSW index instead, which scales to millions of chunks. The app creates the index itself; see {@link #definition()}.
  * <p>
  * One query asks for the nearest {@code k * CHUNKS_PER_VERSE} chunks, then MongoDB groups them by verse, keeps each
  * verse's best chunk and returns the best {@code k} verses.
@@ -39,29 +36,28 @@ public class AtlasVectorIndex implements VectorIndex {
     private static final int CANDIDATES_PER_RESULT = 10;
 
     private final MongoGateway mongo;
-    private final EmbeddingClient embeddings;
     private final EmbeddingProperties embeddingSettings;
     private final String collection;
     private final String indexName;
+    private final boolean exact;
 
     private volatile int verses;
     private volatile boolean queryable;
 
-    public AtlasVectorIndex(MongoGateway mongo, EmbeddingClient embeddings, EmbeddingProperties embeddingSettings,
+    public AtlasVectorIndex(MongoGateway mongo, EmbeddingProperties embeddingSettings,
                             RagProperties settings) {
         this.mongo = mongo;
-        this.embeddings = embeddings;
         this.embeddingSettings = embeddingSettings;
         this.collection = settings.collection();
         this.indexName = settings.atlasIndex();
+        this.exact = settings.atlasExact();
     }
 
-    /** The Atlas index: cosine similarity on the vector, and the embedding space as a pre-filter. */
+    /** The Atlas index: cosine similarity on the int8 vectors. */
     public Document definition() {
         return new Document("fields", List.of(
                 new Document("type", "vector").append("path", VECTOR)
-                        .append("numDimensions", embeddingSettings.dimensions()).append("similarity", "cosine"),
-                new Document("type", "filter").append("path", SPACE)));
+                        .append("numDimensions", embeddingSettings.dimensions()).append("similarity", "cosine")));
     }
 
     /**
@@ -78,9 +74,9 @@ public class AtlasVectorIndex implements VectorIndex {
             if (existing == null) {
                 c.createSearchIndexes(List.of(new SearchIndexModel(indexName, definition(), SearchIndexType.vectorSearch())));
                 log.info("Created the Atlas Vector Search index '{}' on {}", indexName, collection);
-            } else if (!Objects.equals(dimensions(existing), embeddingSettings.dimensions())) {
+            } else if (!definition().get("fields").equals(fields(existing))) {
                 c.updateSearchIndex(indexName, definition());
-                log.info("Updated the Atlas Vector Search index '{}' to {} dimensions", indexName, embeddingSettings.dimensions());
+                log.info("Updated the Atlas Vector Search index '{}' to {}", indexName, definition().toJson());
             }
             return null;
         });
@@ -102,16 +98,19 @@ public class AtlasVectorIndex implements VectorIndex {
     public List<Hit> search(float[] query, int k) {
         requireQueryable();
         int chunks = k * CHUNKS_PER_VERSE;
+        Document stage = new Document("index", indexName)
+                .append("path", VECTOR)
+                .append("queryVector", BinaryVector.int8Vector(Int8Vectors.quantize(query)))
+                .append("limit", chunks);
+        if (exact) stage.append("exact", true);
+        else stage.append("numCandidates", chunks * CANDIDATES_PER_RESULT);
         List<Document> pipeline = List.of(
-                new Document("$vectorSearch", new Document("index", indexName)
-                        .append("path", VECTOR)
-                        .append("queryVector", BinaryVector.floatVector(query))
-                        .append("numCandidates", chunks * CANDIDATES_PER_RESULT)
-                        .append("limit", chunks)
-                        .append("filter", new Document(SPACE, embeddings.space()))),
-                new Document("$project", new Document(VERSE_ID, 1).append("score", new Document("$meta", "vectorSearchScore"))),
+                new Document("$vectorSearch", stage),
+                new Document("$project", new Document("score", new Document("$meta", "vectorSearchScore"))),
                 new Document("$sort", new Document("score", -1)),
-                new Document("$group", new Document("_id", "$" + VERSE_ID)
+                // The verse id is the chunk id up to '#'.
+                new Document("$group", new Document("_id", new Document("$arrayElemAt",
+                                List.of(new Document("$split", List.of("$_id", "#")), 0)))
                         .append("chunkId", new Document("$first", "$_id"))
                         .append("score", new Document("$first", "$score"))),
                 new Document("$sort", new Document("score", -1)),
@@ -134,7 +133,7 @@ public class AtlasVectorIndex implements VectorIndex {
 
     @Override
     public String description() {
-        return "Atlas Vector Search";
+        return exact ? "Atlas Vector Search (exact)" : "Atlas Vector Search (approximate)";
     }
 
     /** Atlas builds the index in the background; until it is queryable, $vectorSearch would silently find nothing. */
@@ -153,12 +152,8 @@ public class AtlasVectorIndex implements VectorIndex {
         return null;
     }
 
-    private static Integer dimensions(Document index) {
+    private static Object fields(Document index) {
         Document definition = index.get("latestDefinition", Document.class);
-        if (definition == null) return null;
-        for (Document field : definition.getList("fields", Document.class)) {
-            if ("vector".equals(field.getString("type"))) return field.getInteger("numDimensions");
-        }
-        return null;
+        return definition == null ? null : definition.get("fields");
     }
 }

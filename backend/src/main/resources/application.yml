@@ -87,6 +87,10 @@ app:
       # memory: exact search in the app's memory (about 230 MB).
       vector-search: ${RAG_VECTOR_SEARCH:atlas}
       atlas-index: ${RAG_ATLAS_INDEX:chaupai_vector_index}
+      # true: exact search over every chunk (fast at this size). false: approximate HNSW index, for much larger data.
+      atlas-exact: ${RAG_ATLAS_EXACT:true}
+      # The database quota in MB (Atlas free tier: 512). Indexing stops before it passes 90%. 0 turns the check off.
+      storage-limit-mb: ${RAG_STORAGE_LIMIT_MB:512}
       batch-size: 200
       max-question-length: 500
       max-answer-tokens: 1500

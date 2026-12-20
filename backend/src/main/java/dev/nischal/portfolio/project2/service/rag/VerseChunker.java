@@ -4,11 +4,11 @@ import dev.nischal.portfolio.project2.entity.Chaupai;
 import dev.nischal.portfolio.project2.util.VerseTextCleaner;
 import org.springframework.stereotype.Component;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -46,7 +46,8 @@ public class VerseChunker {
         }
     }
 
-    public record Chunk(String id, Part part, String text, String hash) {
+    /** @param hash 64-bit fingerprint of the text */
+    public record Chunk(String id, Part part, String text, long hash) {
     }
 
     public List<Chunk> toChunks(Chaupai c) {
@@ -98,7 +99,7 @@ public class VerseChunker {
             String text = passages.get(i);
             if (text.isBlank()) continue;
             String id = c.getId() + "#" + part.code + (part == Part.VERSE ? "" : i);
-            chunks.add(new Chunk(id, part, text, sha256(text)));
+            chunks.add(new Chunk(id, part, text, fingerprint(text)));
         }
     }
 
@@ -137,9 +138,10 @@ public class VerseChunker {
         return second.isEmpty() ? a : a.isEmpty() ? second : a + "\n" + second;
     }
 
-    private static String sha256(String text) {
+    /** The first 64 bits of the SHA-256 of a text: a collision among 100,000 chunks is practically impossible. */
+    public static long fingerprint(String text) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+            return ByteBuffer.wrap(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))).getLong();
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
