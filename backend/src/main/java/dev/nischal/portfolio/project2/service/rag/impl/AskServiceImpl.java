@@ -81,10 +81,11 @@ public class AskServiceImpl implements AskService {
                         "scores", hits.stream().map(h -> round(h.score())).toList())));
 
         t = System.currentTimeMillis();
-        List<SourceVerse> sources = load(hits);
+        List<String> readout = new ArrayList<>();
+        List<SourceVerse> sources = load(hits, readout);
         onStep.accept(new RagStep("load", "Loaded the best " + sources.size() + " chaupais",
-                "Verse text, meanings and explanations are read from MongoDB by id.",
-                since(t), Map.of("chaupais", sources.stream().map(AskServiceImpl::reference).toList())));
+                "Each chaupai is read from MongoDB with its meanings and explanation, and all of it goes to the model.",
+                since(t), Map.of("chaupais", readout)));
 
         t = System.currentTimeMillis();
         Optional<LlmCall> call = llm.complete(AnswerPrompt.SYSTEM, AnswerPrompt.user(question, sources), settings.maxAnswerTokens());
@@ -119,15 +120,18 @@ public class AskServiceImpl implements AskService {
     }
 
     /** The database returns verses in any order; put them back in order of relevance and number them. */
-    private List<SourceVerse> load(List<Hit> hits) {
+    private List<SourceVerse> load(List<Hit> hits, List<String> readout) {
         Map<String, Chaupai> byId = corpus.findByIds(hits.stream().map(Hit::verseId).toList()).stream()
                 .collect(Collectors.toMap(Chaupai::getId, Function.identity()));
         List<SourceVerse> sources = new ArrayList<>();
         for (Hit hit : hits) {
             Chaupai verse = byId.get(hit.verseId());
             if (verse == null) continue;
-            sources.add(mapper.toSource(verse, sources.size() + 1, round(hit.score()),
-                    chunker.explanationExcerpt(verse, hit.chunkId())));
+            SourceVerse source = mapper.toSource(verse, sources.size() + 1, round(hit.score()),
+                    chunker.explanationExcerpt(verse, hit.chunkId()));
+            sources.add(source);
+            readout.add(reference(source) + " · matched its " + VerseChunker.partOf(hit.chunkId()).label() + " · model reads: "
+                    + contents(source));
         }
         return sources;
     }
@@ -138,6 +142,13 @@ public class AskServiceImpl implements AskService {
                 .map(m -> Integer.parseInt(m.group(1)))
                 .filter(n -> n >= 1 && n <= sourceCount)
                 .distinct().sorted().toList();
+    }
+
+    private static String contents(SourceVerse v) {
+        List<String> parts = new ArrayList<>(List.of("verse"));
+        if (v.englishMeaning() != null) parts.add("meaning (" + v.englishMeaning().length() + " characters)");
+        if (v.explanation() != null) parts.add("explanation (" + v.explanation().length() + " characters)");
+        return String.join(", ", parts);
     }
 
     private static String reference(SourceVerse v) {

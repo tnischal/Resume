@@ -11,8 +11,9 @@ public final class AnswerPrompt {
             You answer questions about Shri Tartam Sagar, the scripture of the Shree Nijananda Sampradaya (Pranami tradition).
 
             Rules:
-            - Use only the numbered chaupais (verses) provided. Do not add facts, stories or quotations from anywhere else.
-            - The verse, its meaning and its explanation all count: the answer is often in the meaning or the explanation.
+            - Use only the numbered chaupais provided. Do not add facts, stories or quotations from anywhere else.
+            - Each chaupai comes with its Meaning and often an Explanation. The verse itself is old poetic language, so take
+              the answer mainly from the Meaning and Explanation; use the verse wording only to support it.
             - Cite every point with the number of the chaupai it comes from, like [1] or [2][5].
             - Read all the chaupais, then write one connected answer; don't list them one by one. Ignore the ones that don't help.
             - If they don't answer the question, say so plainly and mention what the closest ones are about.
@@ -25,13 +26,15 @@ public final class AnswerPrompt {
     }
 
     public static String user(String question, List<SourceVerse> verses) {
+        // The Hindi meaning repeats the English one; it is only worth its tokens for a question asked in Devanagari.
+        boolean devanagari = question.codePoints().anyMatch(c -> c >= 0x0900 && c <= 0x097F);
         StringBuilder out = new StringBuilder("QUESTION\n").append(question).append("\n\nCHAUPAIS\n");
         for (SourceVerse v : verses) {
             out.append('[').append(v.number()).append("] ").append(v.bookName()).append(", chapter ").append(v.prakaranId())
                     .append(" (").append(v.prakaranName()).append("), chaupai ").append(v.chaupaiId()).append('\n')
                     .append(v.verse()).append('\n');
             line(out, "Meaning: ", v.englishMeaning());
-            line(out, "अर्थ: ", v.hindiMeaning());
+            if (devanagari || v.englishMeaning() == null) line(out, "अर्थ: ", v.hindiMeaning());
             line(out, "Explanation: ", v.explanation());
             out.append('\n');
         }
