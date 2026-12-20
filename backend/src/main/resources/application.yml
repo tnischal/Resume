@@ -1,17 +1,23 @@
+# Every secret and environment-specific value comes from an environment variable.
+# For local runs, copy .env.example to .env (git-ignored) and fill it in; it is loaded below.
 server:
-  port: 8080
+  port: ${PORT:8080}
   compression:
     enabled: true
 
 spring:
   application:
     name: portfolio
+  config:
+    # Optional local .env file (KEY=value lines), from the repo root or the backend folder.
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
   datasource:
-    # In-memory H2 by default so the app runs with zero setup.
-    # For Postgres: SPRING_DATASOURCE_URL=jdbc:postgresql://host:5432/portfolio (+ username/password)
-    url: jdbc:h2:mem:portfolio;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
-    username: sa
-    password:
+    # In-memory H2 by default so the app runs with zero setup. Point these at Postgres for a real DB.
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:portfolio;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: create-drop
@@ -20,23 +26,32 @@ spring:
       hibernate.format_sql: false
 
 app:
-  demo:
+  cors:
+    # Only needed when the React dev server runs separately (npm run dev).
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  rate-limit:
+    requests-per-minute: ${CHAT_RATE_LIMIT_PER_MINUTE:20}
+    paths:
+      - /api/p1/chat
+  agent:
     # Small pause between pipeline steps so visitors can watch the trace stream in.
     step-delay-ms: 280
   traffic:
+    enabled: ${TRAFFIC_ENABLED:true}
     # Background store traffic for the 10 "Live shopper" customers: one random event per interval.
     interval-ms: ${TRAFFIC_INTERVAL_MS:3500}
     # Stop creating new orders past this many (statuses keep moving); reset the sandbox to start over.
     max-orders: ${TRAFFIC_MAX_ORDERS:90}
     # Pause when nobody has polled the feed for this long, so an idle server stays quiet.
     idle-pause-ms: 120000
-  rate-limit:
-    chat-per-minute: 20
+    warm-up-events: 45
+    feed-size: 80
   llm:
     # The agent works without an LLM (rule-based intent + templates).
     # Set OPENAI_API_KEY to let the model read the customer's data and write every reply.
     enabled: ${LLM_ENABLED:true}
-    # Cheapest current OpenAI text model at build time ($0.10 / $0.50 per 1M tokens). Override with OPENAI_MODEL.
+    api-key: ${OPENAI_API_KEY:}
+    # Cheapest current OpenAI text model at build time ($0.10 / $0.50 per 1M tokens).
     model: ${OPENAI_MODEL:gpt-6-luna}
     base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
     input-price-per-million: ${OPENAI_INPUT_PRICE:0.10}

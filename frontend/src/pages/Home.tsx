@@ -1,9 +1,21 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { education, experience, highlights, profile, skills } from '../data/resume'
+import { useResume } from '../resume/ResumeContext'
+import type { Job } from '../resume/types'
 import { projects } from '../data/projects'
 
 export default function Home() {
+  const { resume, error } = useResume()
+  if (!resume) {
+    return (
+      <section className="section">
+        <div className="container">
+          <p className="lead">{error ? `Could not load the resume (${error}).` : 'Loading…'}</p>
+        </div>
+      </section>
+    )
+  }
+  const { profile, highlights, skills, experience, education } = resume
   return (
     <>
       <section className="hero">
@@ -119,7 +131,7 @@ export default function Home() {
   )
 }
 
-function JobCard({ job }: { job: (typeof experience)[number] }) {
+function JobCard({ job }: { job: Job }) {
   const [open, setOpen] = useState(false)
   const shown = open ? job.bullets : job.bullets.slice(0, 5)
   return (

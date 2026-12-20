@@ -2,7 +2,7 @@
 
 One **Spring Boot 4 (Java 21)** app + one **React 19 (Vite, TypeScript)** app.
 
-- `/` : resume homepage (content in `frontend/src/data/resume.ts`)
+- `/` : resume homepage (content served by `GET /api/resume` from `backend/src/main/resources/resume/resume.json`)
 - `/projects` : AI Projects list (add projects in `frontend/src/data/projects.ts`)
 - `/projects/support-agent` : Project 1 write-up + live playground
 
@@ -30,18 +30,30 @@ cd ../backend && mvn package && java -jar target/portfolio-1.0.0.jar   # http://
 
 Docker: `docker build -t portfolio . && docker run -p 8080:8080 portfolio`
 
-Tests: `cd backend && mvn test` (RiskEngine unit tests).
+Tests: `cd backend && mvn test` (RiskEngine unit tests + end-to-end sandbox/agent tests).
 
-### Turn on the real LLM (OpenAI)
+### Configuration and secrets (`.env`)
 
-The agent runs without an LLM (rule-based intent + templated replies), so the site still works if no key is set.
-To let an OpenAI model understand messages and write the replies, export a key **in your shell** (never commit it):
+Every secret and environment-specific value is an environment variable. For local runs:
 
 ```bash
-export OPENAI_API_KEY=sk-...            # read from the environment only
-export OPENAI_MODEL=gpt-6-luna          # default: cheapest current model ($0.10 in / $0.50 out per 1M tokens)
-export LLM_DAILY_CAP=500                # hard cap on LLM calls per day
+cp .env.example .env      # .env is git-ignored; never commit it
+# then fill in OPENAI_API_KEY=sk-... (optional) and any other values
 ```
+
+Spring Boot loads `.env` automatically from the repo root or `backend/` (`spring.config.import` in
+`application.yml`); real environment variables win over the file. With Docker: `docker run --env-file .env -p 8080:8080 portfolio`.
+In AWS, put the same keys in Secrets Manager / Parameter Store and inject them as environment variables.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` | (empty: rule-based replies) | Turns on the real LLM |
+| `OPENAI_MODEL` | `gpt-6-luna` | Cheapest current OpenAI text model ($0.10 in / $0.50 out per 1M tokens) |
+| `LLM_DAILY_CAP` | `500` | Hard cap on LLM calls per day |
+| `CORS_ORIGINS` | `http://localhost:5173` | Allowed origins when the React dev server runs separately |
+| `CHAT_RATE_LIMIT_PER_MINUTE` | `20` | Chat requests per visitor per minute |
+| `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | in-memory H2 | Point at Postgres |
+| `TRAFFIC_ENABLED`, `TRAFFIC_INTERVAL_MS`, `TRAFFIC_MAX_ORDERS` | `true`, `3500`, `90` | Live store traffic |
 
 For every chat message the backend sends the model the selected customer's full data (orders, payments,
 shipments, refunds) plus the deterministic decision, and the model writes the reply from that data only.
@@ -55,27 +67,48 @@ shipments, refunds) -> policy RAG -> trust score -> root cause | risk engine -> 
 actions (refund, ticket, notifications, audit) -> reply        (each step streamed to the UI over SSE)
 ```
 
-| Package (`backend/.../supportagent`) | What it does |
-|---|---|
-| `domain` | JPA entities + repositories: customers, orders, payments, shipments, refunds, tickets, notifications, trust events, audit log, chat |
-| `agent` | `SupportAgent` orchestrator (the pipeline), prompts |
-| `risk` | `RiskEngine`: hard checks, explainable risk signals, decision tiers |
-| `trust` | Persistent Customer Trust Score (0–100) with audited events |
-| `nlu` | Rule-based intent/entity parser, PII masker, injection guardrails |
-| `llm` | OpenAI Responses API client (`OPENAI_API_KEY`), cost tracking, daily cap |
-| `policy` | Policy knowledge base + retrieval |
-| `ticketing` | Tickets, notifications, Help Desk (human-in-the-loop) actions |
-| `sandbox` | Seed personas, scenarios, `DataService` (all tracked writes) |
-| `trace` | Step events, row-level DB change tracker, audit service |
-| `web` | REST + SSE controllers |
+### Code structure
+
+One Spring Boot app (modular monolith). Each project is its own package with the same layers inside,
+so a project could be split into its own service later. Shared code lives in `common`.
+
+```
+dev.nischal.portfolio
+├── common      exception (ApiExceptionHandler, NotFound/BusinessRule), config (CORS, rate limit, SPA), util
+├── resume      api · dto · service (+impl) · repo (ResumeRepository) · dao (resume.json on the classpath)
+└── project1
+    ├── api       thin REST/SSE controllers: Chat, HelpDesk, DataAdmin, Sandbox, Ops, Traffic
+    ├── dto       request/ (validated inputs) · response/ (API views) · event/ (domain events)
+    ├── service   interfaces, with implementations in */impl
+    │   ├── agent     SupportAgentService; pipeline steps (one class per step), diagnosers (one per intent), support helpers
+    │   ├── risk      RiskEngine: hard checks, explainable risk signals, decision tiers (the LLM never decides money)
+    │   ├── trust     TrustService, TrustRules, TrustScoreListener (reacts to order status events)
+    │   ├── ticket    TicketService, HelpDeskService, NotificationService; ticket actions (one class per action)
+    │   ├── store     OrderLifecycleService: multi-table writes that must stay consistent
+    │   ├── traffic   TrafficService; one generator class per kind of shop event, picked by weight
+    │   ├── sandbox   SandboxService, demo data seeder, scenario catalog
+    │   ├── admin     StoreAdminService (Data Admin reads/writes, each returns the DB diff)
+    │   ├── ops       OpsQueryService (dashboard, notifications, audit, playground meta)
+    │   ├── llm       LlmClient port + OpenAI Responses API adapter, budget, cost
+    │   ├── nlu · policy · trace   rule-based NLU, guardrails, PII masking; policy RAG; trace events
+    ├── dao       one DAO per table on a shared TrackedDao base (every write is recorded for the DB diff)
+    ├── repo      Spring Data JPA repositories
+    ├── entity    JPA entities (+ enums/), BaseEntity / TimestampedEntity
+    └── config    typed @ConfigurationProperties (LLM, agent, traffic)
+```
+
+Design choices: controllers only map HTTP to a service call; services depend on interfaces (DIP);
+new behaviour is a new class rather than an edit (pipeline steps, diagnosers, ticket actions, traffic generators
+are all Spring-injected lists: open/closed); DAOs own the single "persist and record the change" rule (DRY);
+errors are typed exceptions turned into JSON by one `@RestControllerAdvice`.
 
 Key endpoints: `POST /api/p1/chat/stream` (SSE), `POST /api/p1/chat`, `GET /api/p1/tickets`,
-`POST /api/p1/tickets/{id}/approve|reject`, `GET /api/p1/notifications`, `GET /api/p1/dashboard`,
+`POST /api/p1/tickets/{id}/message|approve|reject`, `GET /api/p1/notifications`, `GET /api/p1/dashboard`,
 `GET /api/p1/admin/tables` (sample tables), `/api/p1/admin/**` (add customers/orders/payments/shipments/refunds, returns the DB diff), `POST /api/p1/admin/sandbox/reset`.
 
 ### Live store traffic
 
-Ten "Live shopper" customers generate random shop activity in the background (`TrafficSimulator`):
+Ten "Live shopper" customers generate random shop activity in the background (`TrafficService`, one `TrafficEventGenerator` class per event type):
 purchases, payments (some declined), label/in-transit/delivered scans, returns, partial credits and refunds.
 Every event goes through the same services as manual edits, so Trust Score hooks fire, and each one names
 its Kafka topic, producer and consumers. Feed: `GET /api/p1/traffic?after=<id>`, `POST /api/p1/traffic/pause|resume`.
