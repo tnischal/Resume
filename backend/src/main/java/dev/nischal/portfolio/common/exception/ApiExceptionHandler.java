@@ -32,6 +32,11 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, msg);
     }
 
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ApiError> unavailable(ServiceUnavailableException e) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     private static ResponseEntity<ApiError> error(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(new ApiError(String.valueOf(message)));
     }

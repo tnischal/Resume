@@ -9,7 +9,7 @@ import dev.nischal.portfolio.project1.entity.AuditLog;
 import dev.nischal.portfolio.project1.entity.Notification;
 import dev.nischal.portfolio.project1.entity.Ticket;
 import dev.nischal.portfolio.project1.entity.enums.Priority;
-import dev.nischal.portfolio.project1.service.llm.LlmClient;
+import dev.nischal.portfolio.common.llm.LlmClient;
 import dev.nischal.portfolio.project1.service.ops.OpsQueryService;
 import dev.nischal.portfolio.project1.service.policy.PolicyRetriever;
 import dev.nischal.portfolio.project1.service.risk.RiskEngine;

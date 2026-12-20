@@ -5,7 +5,7 @@ import dev.nischal.portfolio.project1.entity.CustomerOrder;
 import dev.nischal.portfolio.project1.entity.Payment;
 import dev.nischal.portfolio.project1.entity.Refund;
 import dev.nischal.portfolio.project1.entity.Shipment;
-import dev.nischal.portfolio.project1.service.llm.LlmUsage;
+import dev.nischal.portfolio.common.llm.LlmUsage;
 import dev.nischal.portfolio.project1.service.nlu.Guardrails;
 import dev.nischal.portfolio.project1.service.nlu.NluResult;
 import dev.nischal.portfolio.project1.service.trace.StepRecorder;

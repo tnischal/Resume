@@ -5,6 +5,8 @@ One **Spring Boot 4 (Java 21)** app + one **React 19 (Vite, TypeScript)** app.
 - `/` : resume homepage (content served by `GET /api/resume` from `backend/src/main/resources/resume/resume.json`)
 - `/projects` : AI Projects list (add projects in `frontend/src/data/projects.ts`)
 - `/projects/support-agent` : Project 1 write-up + live playground
+- `/projects/tartam-sagar` : Project 2 write-up + "Ask the scripture" (RAG)
+- `/projects/tartam-sagar/reader` : the Tartam Sagar reader (its own small React app, `frontend/reader.html`)
 
 ## Run locally
 
@@ -53,6 +55,11 @@ In AWS, put the same keys in Secrets Manager / Parameter Store and inject them a
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed origins when the React dev server runs separately |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `20` | Chat requests per visitor per minute |
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | in-memory H2 | Point at Postgres |
+| `COOKIE_SECURE` | `false` | Set `true` when served over https |
+| `MONGODB_URI`, `MONGODB_DATABASE` | (empty: Project 2 offline), `skpm` | Scripture database for Project 2 |
+| `OPENAI_EMBEDDING_MODEL`, `_DIMENSIONS`, `_PRICE` | `text-embedding-3-small`, `512`, `0.02` | Embeddings for Project 2 |
+| `RAG_AUTO_INDEX`, `RAG_COLLECTION` | `true`, `chaupai_embeddings` | Embed new or changed verses on startup, and where vectors are stored |
+| `TTS_URL` | (empty: device voices) | Optional Piper server for read-aloud |
 | `TRAFFIC_ENABLED`, `TRAFFIC_INTERVAL_MS`, `TRAFFIC_MAX_ORDERS` | `true`, `3500`, `90` | Live store traffic |
 
 For every chat message the backend sends the model the selected customer's full data (orders, payments,
@@ -74,7 +81,7 @@ so a project could be split into its own service later. Shared code lives in `co
 
 ```
 dev.nischal.portfolio
-├── common      exception (ApiExceptionHandler, NotFound/BusinessRule), config (CORS, rate limit, SPA), util
+├── common      exception, config (CORS, rate limit, SPA), llm (OpenAI chat + embeddings, budget, cost), web (SSE), util
 ├── resume      api · dto · service (+impl) · repo (ResumeRepository) · dao (resume.json on the classpath)
 └── project1
     ├── api       thin REST/SSE controllers: Chat, HelpDesk, DataAdmin, Sandbox, Ops, Traffic
@@ -89,7 +96,6 @@ dev.nischal.portfolio
     │   ├── sandbox   SandboxService, demo data seeder, scenario catalog
     │   ├── admin     StoreAdminService (Data Admin reads/writes, each returns the DB diff)
     │   ├── ops       OpsQueryService (dashboard, notifications, audit, playground meta)
-    │   ├── llm       LlmClient port + OpenAI Responses API adapter, budget, cost
     │   ├── nlu · policy · trace   rule-based NLU, guardrails, PII masking; policy RAG; trace events
     ├── dao       one DAO per table on a shared TrackedDao base (every write is recorded for the DB diff)
     ├── repo      Spring Data JPA repositories
@@ -118,6 +124,35 @@ It idles when nobody has the page open. Tune with `TRAFFIC_INTERVAL_MS` and `TRA
 
 Help Desk tickets default to **Continue chatting**: `POST /api/p1/tickets/{id}/message` posts to the customer's chat and
 keeps the ticket open, and the AI stops replying on that conversation until the ticket is accepted or rejected.
+
+## Project 2: Ask the Scripture (RAG)
+
+The Tartam Sagar reader (books, chapters, three scripts, meanings, keyword search, read-aloud) plus question answering.
+
+```
+startup:   verses (MongoDB) -> one chunk per chaupai -> embed new/changed ones -> vectors in chaupai_embeddings + memory
+question:  embed -> cosine similarity over all verses -> best 10 chaupais -> LLM answers from those only, with citations
+```
+
+```
+project2
+├── api        Ask (RAG, SSE), Catalog, Content, ReaderSession, Speech; guard/ (bot blocking, same-origin, security headers)
+├── dto        reader DTOs · rag/ (question, steps, sources, answer, index status)
+├── service    reader (catalog, reading, search) · rag (chunker, indexer, vector index, prompt, ask) · protection · speech
+├── dao        MongoDB implementations on MongoGateway (the connection is optional)
+├── repo       ChaupaiReadRepository · VerseCorpusRepository · VerseEmbeddingRepository (interfaces)
+├── entity     Chaupai, VerseEmbedding (+ enums/)
+└── config     typed settings (reader, MongoDB, RAG)
+```
+
+- Setup: set `MONGODB_URI` and `OPENAI_API_KEY` in `.env`. The first start embeds every verse in the background (about 33,000 verses,
+  6 to 8 million tokens, roughly $0.15); later starts reuse the stored vectors and embed only new or edited verses.
+- Vectors are written to their own collection (`RAG_COLLECTION`); verse documents are never modified.
+- `VectorIndex` is an exact in-memory search (about 65 MB). Replace the implementation to use Atlas Vector Search or pgvector.
+- The reader API returns encrypted chapters and search results and needs a browser session. Ask shows its 10 source verses as plain text,
+  limited per visitor (`CHAT_RATE_LIMIT_PER_MINUTE`) and by `LLM_DAILY_CAP`.
+- Endpoints: `POST /api/p2/rag/ask/stream` (SSE), `POST /api/p2/rag/ask`, `GET /api/p2/rag/status`, and the reader's `/api/p2/**`.
+- Read-aloud voices: `docker build -t piper piper/`, run it, and set `TTS_URL`. The Hindi voice is licensed for non-commercial use only.
 
 ## Production notes (AWS)
 

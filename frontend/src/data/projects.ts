@@ -22,4 +22,15 @@ export const projects: Project[] = [
     tags: ['Spring Boot', 'OpenAI', 'Tool calling', 'Risk engine', 'RAG', 'Human in the loop', 'SSE'],
     metrics: ['5 fraud scenarios', '5 role views', 'Live trace + DB diff'],
   },
+  {
+    slug: 'tartam-sagar',
+    number: 2,
+    title: 'Ask the Scripture (RAG)',
+    tagline: 'Ask a question in plain language. The app finds the 10 most relevant chaupais in Shri Tartam Sagar and the AI answers from them, with citations.',
+    summary:
+      'A reader for a sacred text of 30,000+ verses, extended with retrieval-augmented generation. Each chaupai is embedded as one chunk; a question is matched by meaning rather than keywords, and the LLM may only answer from the verses that were found.',
+    status: 'Live',
+    tags: ['Spring Boot', 'MongoDB', 'OpenAI', 'Embeddings', 'RAG', 'Vector search', 'SSE'],
+    metrics: ['Top 10 retrieval', 'Cited answers', 'Full reader + search'],
+  },
 ]

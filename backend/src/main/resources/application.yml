@@ -2,8 +2,18 @@
 # For local runs, copy .env.example to .env (git-ignored) and fill it in; it is loaded below.
 server:
   port: ${PORT:8080}
+  # Behind a load balancer, trust X-Forwarded-* for the visitor's address and host.
+  forward-headers-strategy: framework
   compression:
     enabled: true
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: strict
+        # true when served over https
+        secure: ${COOKIE_SECURE:false}
 
 spring:
   application:
@@ -33,6 +43,7 @@ app:
     requests-per-minute: ${CHAT_RATE_LIMIT_PER_MINUTE:20}
     paths:
       - /api/p1/chat
+      - /api/p2/rag/ask
   agent:
     # Small pause between pipeline steps so visitors can watch the trace stream in.
     step-delay-ms: 280
@@ -57,3 +68,48 @@ app:
     input-price-per-million: ${OPENAI_INPUT_PRICE:0.10}
     output-price-per-million: ${OPENAI_OUTPUT_PRICE:0.50}
     daily-call-cap: ${LLM_DAILY_CAP:500}
+  embedding:
+    # Same OPENAI_API_KEY as the LLM. $0.02 per 1M tokens; 512 dimensions keep the whole scripture in about 65 MB.
+    model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+    dimensions: ${OPENAI_EMBEDDING_DIMENSIONS:512}
+    price-per-million: ${OPENAI_EMBEDDING_PRICE:0.02}
+  p2:
+    mongodb:
+      # Blank: the site runs, and Project 2 says the database is not connected.
+      uri: ${MONGODB_URI:}
+      database: ${MONGODB_DATABASE:skpm}
+    rag:
+      top-k: 10
+      # Embeds new or changed verses on startup. Vectors go to their own collection; verse documents are never modified.
+      auto-index: ${RAG_AUTO_INDEX:true}
+      collection: ${RAG_COLLECTION:chaupai_embeddings}
+      batch-size: 200
+      max-question-length: 500
+      max-answer-tokens: 1500
+    search:
+      page-size: 50
+      min-keyword-length: 2
+      max-keyword-length: 60
+    protection:
+      # Anti-scraping limits for the reader's API.
+      requests-per-minute: 60
+      page-key-ttl-minutes: 30
+      max-keys-per-session: 12
+      max-requests-per-key: 60
+      block-bots: true
+    tts:
+      # Optional neural voices from a Piper server (see piper/). Empty: the browser reads with the device's own voices.
+      url: ${TTS_URL:}
+      voices:
+        hi: hi_IN-priyamvada-medium
+        ne: ne_NP-google-medium
+        en: en_US-amy-medium
+      speakers:
+        ne: 0
+      length-scale:
+        hi: 1.12
+        ne: 1.15
+        en: 1.0
+      max-text-length: 400
+      timeout-seconds: 20
+      cache-megabytes: 24
