@@ -33,7 +33,12 @@ public class SseStreamer {
 
     /** A failure is sent as an {@code error} event: {@code {"message": "..."}}. */
     public SseEmitter stream(Consumer<EventSink> work) {
-        SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
+        return stream(STREAM_TIMEOUT_MS, work);
+    }
+
+    /** Same as {@link #stream(Consumer)}, for work that may run longer than a minute (several LLM calls). */
+    public SseEmitter stream(long timeoutMs, Consumer<EventSink> work) {
+        SseEmitter emitter = new SseEmitter(timeoutMs);
         EventSink sink = (event, data) -> send(emitter, event, data);
         executor.submit(() -> {
             try {

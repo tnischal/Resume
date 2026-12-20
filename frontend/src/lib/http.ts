@@ -20,10 +20,11 @@ export const api = {
  * POSTs a body and reads the Server-Sent Events answer; resolves to the `result` event's payload.
  * EventSource only supports GET, so this parses the stream from fetch() by hand.
  */
-export async function streamEvents<R>(url: string, body: unknown, onEvent: (event: string, payload: unknown) => void): Promise<R> {
+export async function streamEvents<R>(url: string, body: unknown, onEvent: (event: string, payload: unknown) => void,
+  headers: Record<string, string> = {}): Promise<R> {
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...headers },
     body: JSON.stringify(body),
   })
   if (!res.ok || !res.body) {

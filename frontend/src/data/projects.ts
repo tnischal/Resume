@@ -33,4 +33,15 @@ export const projects: Project[] = [
     tags: ['Spring Boot', 'MongoDB', 'OpenAI', 'Embeddings', 'RAG', 'Atlas Vector Search', 'SSE'],
     metrics: ['Top 10 retrieval', 'Cited answers', 'Full reader + search'],
   },
+  {
+    slug: 'ba-copilot',
+    number: 3,
+    title: 'BA Copilot (AI agent for business analysts)',
+    tagline: 'Set it up once with who you are and how your company works, then pick any BA task: BRD, FRD, user stories, process maps, UAT and 44 more.',
+    summary:
+      'A configurable agent for the whole business analyst job. It researches company standards, uses your guardrails and policies (RAG), takes text, audio and images as input, asks clarifying questions before drafting, validates its output with rules and an AI reviewer, and remembers every artifact per initiative so the next task builds on the last.',
+    status: 'Live',
+    tags: ['Spring Boot', 'OpenAI', 'Web search', 'Vision', 'Speech-to-text', 'RAG', 'Human in the loop', 'SSE'],
+    metrics: ['49 tasks as config', 'Questions before drafting', 'Versioned, traceable artifacts'],
+  },
 ]

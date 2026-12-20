@@ -28,6 +28,11 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:portfolio;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
     username: ${SPRING_DATASOURCE_USERNAME:sa}
     password: ${SPRING_DATASOURCE_PASSWORD:}
+  servlet:
+    multipart:
+      # Audio recordings and whiteboard photos for the BA Copilot (Project 3).
+      max-file-size: 12MB
+      max-request-size: 13MB
   jpa:
     hibernate:
       ddl-auto: create-drop
@@ -44,6 +49,7 @@ app:
     paths:
       - /api/p1/chat
       - /api/p2/rag/ask
+      - /api/p3/ai
   agent:
     # Small pause between pipeline steps so visitors can watch the trace stream in.
     step-delay-ms: 280
@@ -68,6 +74,11 @@ app:
     input-price-per-million: ${OPENAI_INPUT_PRICE:0.10}
     output-price-per-million: ${OPENAI_OUTPUT_PRICE:0.50}
     daily-call-cap: ${LLM_DAILY_CAP:500}
+    # Long documents (a full BRD) can take a minute or more to write.
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:120}
+  transcription:
+    # Speech-to-text for recorded meetings and voice notes (Project 3). Same OPENAI_API_KEY.
+    model: ${OPENAI_TRANSCRIBE_MODEL:gpt-4o-mini-transcribe}
   embedding:
     # Same OPENAI_API_KEY as the LLM. $0.02 per 1M tokens; 512 dimensions keep the whole scripture in about 65 MB.
     model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
@@ -121,3 +132,22 @@ app:
       max-text-length: 400
       timeout-seconds: 20
       cache-megabytes: 24
+  p3:
+    # BA Copilot. Reads whiteboards and screenshots with this model; blank uses OPENAI_MODEL.
+    vision-model: ${P3_VISION_MODEL:}
+    # Earlier artifacts and inputs are sent in full up to this many characters; the rest is retrieved by relevance.
+    max-context-chars: ${P3_MAX_CONTEXT_CHARS:28000}
+    max-guardrail-chars: 6000
+    retrieval-top-k: 8
+    chunk-chars: 1200
+    max-questions: 5
+    draft-max-tokens: ${P3_DRAFT_MAX_TOKENS:8000}
+    max-doc-chars: 150000
+    max-docs-per-workspace: 25
+    max-initiatives: 15
+    max-inputs-per-initiative: 60
+    max-input-chars: 40000
+    max-upload-bytes: 10485760
+    # Demo workspaces nobody has used for this many days are deleted.
+    retention-days: ${P3_RETENTION_DAYS:7}
+    stream-timeout-seconds: 300

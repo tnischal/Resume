@@ -13,10 +13,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param inputPricePerMillion  USD per 1M input tokens, for the cost shown in the trace
  * @param outputPricePerMillion USD per 1M output tokens
  * @param dailyCallCap          hard cap on calls per day, protects the bill on a public site
+ * @param timeoutSeconds        how long to wait for one answer (long documents take a while)
  */
 @ConfigurationProperties(prefix = "app.llm")
 public record LlmProperties(boolean enabled, String apiKey, String model, String baseUrl,
-                            double inputPricePerMillion, double outputPricePerMillion, int dailyCallCap) {
+                            double inputPricePerMillion, double outputPricePerMillion, int dailyCallCap,
+                            int timeoutSeconds) {
+
+    public LlmProperties {
+        if (timeoutSeconds <= 0) timeoutSeconds = 45;
+    }
 
     public boolean hasKey() {
         return apiKey != null && !apiKey.isBlank();

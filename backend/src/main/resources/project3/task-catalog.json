@@ -1,0 +1,1917 @@
+{
+ "tasks": [
+  {
+   "key": "business-case",
+   "name": "Business case & ROI",
+   "phase": "Discovery & strategy",
+   "summary": "Problem, options, costs, benefits and ROI for an investment decision.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Executive Summary",
+    "Problem Statement",
+    "Options Considered",
+    "Recommended Option",
+    "Costs",
+    "Benefits",
+    "ROI and Payback",
+    "Risks",
+    "Assumptions",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "goal",
+     "label": "Business problem or goal",
+     "type": "textarea",
+     "required": true,
+     "placeholder": "What problem are we solving, for whom, and why now?"
+    },
+    {
+     "key": "costs",
+     "label": "Known costs or budget",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Licences, team size, vendor quotes..."
+    },
+    {
+     "key": "benefits",
+     "label": "Expected benefits",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Revenue, savings, risk reduction, KPIs"
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [
+    "the business problem",
+    "rough costs or budget",
+    "expected benefits"
+   ],
+   "guidance": "Show the ROI calculation in a table with explicit formulas. Never invent numbers: put [TBD: ...] where a figure is missing.",
+   "webResearch": false
+  },
+  {
+   "key": "stakeholder-map",
+   "name": "Stakeholder map (RACI + power/interest)",
+   "phase": "Discovery & strategy",
+   "summary": "Who is involved, their influence and interest, and a RACI for key activities.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Stakeholder Register",
+    "Power / Interest Grid",
+    "RACI Matrix",
+    "Engagement Plan",
+    "Communication Plan",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "stakeholders",
+     "label": "Stakeholders",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Names or roles: sponsor, product owner, users, compliance..."
+    },
+    {
+     "key": "activities",
+     "label": "Key activities or decisions",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Requirements sign-off, UAT, go-live..."
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [
+    "the stakeholders and their roles"
+   ],
+   "guidance": "RACI must have exactly one Accountable per activity.",
+   "webResearch": false
+  },
+  {
+   "key": "competitor-research",
+   "name": "Market & competitor research",
+   "phase": "Discovery & strategy",
+   "summary": "Benchmark competitors and market practices for a product or capability.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Research Scope",
+    "Competitor Overview",
+    "Feature Comparison",
+    "Market Trends",
+    "Best Practices",
+    "Implications for Us",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "topic",
+     "label": "Product or capability to research",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    },
+    {
+     "key": "competitors",
+     "label": "Known competitors",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Optional"
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "Use web search and cite sources. Separate facts found from your own analysis.",
+   "webResearch": true
+  },
+  {
+   "key": "feasibility-study",
+   "name": "Feasibility study",
+   "phase": "Discovery & strategy",
+   "summary": "Technical, financial, operational and schedule feasibility with a recommendation.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Summary",
+    "Technical Feasibility",
+    "Financial Feasibility",
+    "Operational Feasibility",
+    "Schedule Feasibility",
+    "Legal and Compliance Feasibility",
+    "Recommendation",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "goal",
+     "label": "Business problem or goal",
+     "type": "textarea",
+     "required": true,
+     "placeholder": "What problem are we solving, for whom, and why now?"
+    },
+    {
+     "key": "constraints",
+     "label": "Constraints",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Budget, deadline, technology, regulation"
+    }
+   ],
+   "rules": [],
+   "buildsOn": [],
+   "mustKnow": [
+    "the proposal",
+    "key constraints"
+   ],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "swot-pestle",
+   "name": "SWOT / PESTLE analysis",
+   "phase": "Discovery & strategy",
+   "summary": "Strategic analysis of an initiative or business unit.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Context",
+    "SWOT",
+    "PESTLE",
+    "Key Insights",
+    "Recommended Actions",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "subject",
+     "label": "Subject of the analysis",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "project-charter",
+   "name": "Scope, objectives & KPIs (charter)",
+   "phase": "Discovery & strategy",
+   "summary": "Project charter: objectives, scope, KPIs and success metrics.",
+   "core": false,
+   "idPrefix": "OBJ-",
+   "sections": [
+    "Background",
+    "Objectives",
+    "In Scope",
+    "Out of Scope",
+    "KPIs and Success Metrics",
+    "Milestones",
+    "Stakeholders",
+    "Risks",
+    "Assumptions and Constraints",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "goal",
+     "label": "Business problem or goal",
+     "type": "textarea",
+     "required": true,
+     "placeholder": "What problem are we solving, for whom, and why now?"
+    },
+    {
+     "key": "scope",
+     "label": "Scope notes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "In scope / out of scope, systems, teams, regions"
+    },
+    {
+     "key": "kpis",
+     "label": "Known KPIs or targets",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [
+    "the objective",
+    "what is in and out of scope",
+    "how success is measured"
+   ],
+   "guidance": "KPIs must be SMART: metric, baseline, target and date.",
+   "webResearch": false
+  },
+  {
+   "key": "interview-guide",
+   "name": "Interview / workshop plan",
+   "phase": "Requirements elicitation",
+   "summary": "Agenda, participants and question bank for interviews, workshops or JAD sessions.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Session Objective",
+    "Participants",
+    "Agenda",
+    "Question Bank",
+    "Activities and Techniques",
+    "Expected Outputs",
+    "Follow-ups",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "topic",
+     "label": "Topic of the session",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    },
+    {
+     "key": "format",
+     "label": "Format",
+     "type": "select",
+     "required": false,
+     "placeholder": "",
+     "options": [
+      "Interview",
+      "Workshop",
+      "JAD session",
+      "Focus group",
+      "Job shadowing"
+     ]
+    },
+    {
+     "key": "stakeholders",
+     "label": "Stakeholders",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Names or roles: sponsor, product owner, users, compliance..."
+    }
+   ],
+   "rules": [],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "survey-design",
+   "name": "Survey design",
+   "phase": "Requirements elicitation",
+   "summary": "A survey to gather requirements or feedback at scale.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Purpose",
+    "Audience",
+    "Questions",
+    "Analysis Plan",
+    "Distribution Plan",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "topic",
+     "label": "What do you need to learn?",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    },
+    {
+     "key": "audience",
+     "label": "Audience",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "Mix closed (Likert, multiple choice) and open questions; avoid leading questions.",
+   "webResearch": false
+  },
+  {
+   "key": "meeting-notes",
+   "name": "Meeting notes & action items",
+   "phase": "Requirements elicitation",
+   "summary": "Turn a transcript, recording or whiteboard photo into notes, decisions, requirements and actions.",
+   "core": false,
+   "idPrefix": "ACT-",
+   "sections": [
+    "Meeting Summary",
+    "Attendees",
+    "Discussion Points",
+    "Decisions",
+    "Requirements Captured",
+    "Action Items",
+    "Risks and Issues Raised",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "meeting",
+     "label": "Meeting name and date",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "Action items go in a table with owner and due date. Requirements captured get IDs REQ-1, REQ-2... Only record what was said.",
+   "webResearch": false
+  },
+  {
+   "key": "document-review",
+   "name": "Existing document / SOP review",
+   "phase": "Requirements elicitation",
+   "summary": "Analyse existing documents, SOPs, tickets or logs and extract requirements and pain points.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Documents Reviewed",
+    "Current Process Summary",
+    "Pain Points",
+    "Implicit Requirements",
+    "Inconsistencies Found",
+    "Recommendations",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "focus",
+     "label": "What to look for",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "e.g. manual steps, controls, data used"
+    }
+   ],
+   "rules": [],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "process-map",
+   "name": "Process map (as-is / to-be)",
+   "phase": "Analysis & modeling",
+   "summary": "As-is and to-be process flows as diagrams, with swimlane steps and improvements.",
+   "core": true,
+   "idPrefix": null,
+   "sections": [
+    "Process Overview",
+    "As-Is Process",
+    "As-Is Diagram",
+    "Pain Points",
+    "To-Be Process",
+    "To-Be Diagram",
+    "Changes and Benefits",
+    "Business Rules",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "process",
+     "label": "Process name and boundaries",
+     "type": "textarea",
+     "required": true,
+     "placeholder": "Starts when... ends when..."
+    },
+    {
+     "key": "actors",
+     "label": "Actors / swimlanes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Customer, Branch officer, Credit system..."
+    }
+   ],
+   "rules": [
+    "mermaid",
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "meeting-notes"
+   ],
+   "mustKnow": [
+    "where the process starts and ends",
+    "who performs each step"
+   ],
+   "guidance": "Draw each diagram as a ```mermaid flowchart TD``` block with subgraphs as swimlanes. Keep node labels short, quote labels containing special characters, no HTML in labels. List the steps in a table: step, actor, system, pain point.",
+   "webResearch": false
+  },
+  {
+   "key": "gap-analysis",
+   "name": "Gap analysis",
+   "phase": "Analysis & modeling",
+   "summary": "Compare current and target state and list the gaps and how to close them.",
+   "core": false,
+   "idPrefix": "GAP-",
+   "sections": [
+    "Current State",
+    "Target State",
+    "Gap Table",
+    "Root Causes",
+    "Recommendations",
+    "Priority",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "current",
+     "label": "Current state",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    },
+    {
+     "key": "target",
+     "label": "Target state",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "process-map",
+    "brd"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "root-cause",
+   "name": "Root-cause analysis (5 Whys / fishbone)",
+   "phase": "Analysis & modeling",
+   "summary": "Find root causes of a problem with 5 Whys and a fishbone.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Problem Statement",
+    "Evidence",
+    "5 Whys",
+    "Fishbone (Ishikawa)",
+    "Root Causes",
+    "Corrective Actions",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "problem",
+     "label": "Problem observed",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "Fishbone categories: People, Process, Technology, Data, Policy, Environment.",
+   "webResearch": false
+  },
+  {
+   "key": "data-analysis",
+   "name": "Data analysis & SQL",
+   "phase": "Analysis & modeling",
+   "summary": "Analysis plan, SQL queries and insights from data or a described schema.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Question",
+    "Data Sources",
+    "SQL Queries",
+    "Findings",
+    "Visualisation Suggestions",
+    "Data Quality Notes",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "question",
+     "label": "Business question",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    },
+    {
+     "key": "schema",
+     "label": "Tables / columns or sample data",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Paste a schema, CSV rows or describe the data"
+    }
+   ],
+   "rules": [],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "SQL in ```sql blocks, ANSI SQL. Never claim findings from data you were not given; describe what each query would show.",
+   "webResearch": false
+  },
+  {
+   "key": "data-model",
+   "name": "Data model (ERD + data dictionary)",
+   "phase": "Analysis & modeling",
+   "summary": "Entities, relationships and a data dictionary.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Overview",
+    "Entity Relationship Diagram",
+    "Entities",
+    "Data Dictionary",
+    "Data Flow",
+    "Data Quality and Retention Rules",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "domain",
+     "label": "Domain or feature",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "mermaid",
+    "table"
+   ],
+   "buildsOn": [
+    "frd",
+    "brd"
+   ],
+   "mustKnow": [],
+   "guidance": "ERD as a ```mermaid erDiagram``` block. Data dictionary table: entity, attribute, type, required, description, PII (Y/N).",
+   "webResearch": false
+  },
+  {
+   "key": "use-cases",
+   "name": "Use cases & sequence diagrams",
+   "phase": "Analysis & modeling",
+   "summary": "Use case specifications with main and alternate flows, and sequence diagrams.",
+   "core": false,
+   "idPrefix": "UC-",
+   "sections": [
+    "Actors",
+    "Use Case List",
+    "Use Case Specifications",
+    "Sequence Diagrams",
+    "Context Diagram",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "feature",
+     "label": "Feature or system",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "mermaid"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "Each use case: ID, name, actor, preconditions, main flow, alternate flows, exceptions, postconditions. Sequence diagrams as ```mermaid sequenceDiagram```.",
+   "webResearch": false
+  },
+  {
+   "key": "business-rules",
+   "name": "Business rules & decision tables",
+   "phase": "Analysis & modeling",
+   "summary": "Catalogue business rules and express complex logic as decision tables.",
+   "core": false,
+   "idPrefix": "BRL-",
+   "sections": [
+    "Rule Catalogue",
+    "Decision Tables",
+    "Rule Sources",
+    "Exceptions",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "area",
+     "label": "Area or decision",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "prioritization",
+   "name": "Prioritisation (MoSCoW / WSJF)",
+   "phase": "Analysis & modeling",
+   "summary": "Prioritise requirements or backlog items with MoSCoW, WSJF or value vs effort.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Items Considered",
+    "Method",
+    "Scoring Table",
+    "Prioritised List",
+    "Rationale",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "method",
+     "label": "Method",
+     "type": "select",
+     "required": false,
+     "placeholder": "",
+     "options": [
+      "MoSCoW",
+      "WSJF",
+      "Value vs effort",
+      "Kano"
+     ]
+    },
+    {
+     "key": "items",
+     "label": "Items to prioritise",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Leave blank to use the requirements of earlier artifacts"
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "user-stories",
+    "backlog"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "brd",
+   "name": "Business Requirements Document (BRD)",
+   "phase": "Documentation",
+   "summary": "What the business needs and why: objectives, scope, stakeholders and business requirements.",
+   "core": true,
+   "idPrefix": "BR-",
+   "sections": [
+    "Document Control",
+    "Executive Summary",
+    "Business Objectives",
+    "Background and Problem Statement",
+    "Scope",
+    "Stakeholders",
+    "Current State",
+    "Business Requirements",
+    "Business Rules",
+    "Non-Functional Requirements",
+    "Assumptions",
+    "Constraints",
+    "Dependencies",
+    "Risks",
+    "Success Metrics",
+    "Glossary",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "goal",
+     "label": "Business problem or goal",
+     "type": "textarea",
+     "required": true,
+     "placeholder": "What problem are we solving, for whom, and why now?"
+    },
+    {
+     "key": "scope",
+     "label": "Scope notes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "In scope / out of scope, systems, teams, regions"
+    },
+    {
+     "key": "stakeholders",
+     "label": "Stakeholders",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Names or roles: sponsor, product owner, users, compliance..."
+    },
+    {
+     "key": "timeline",
+     "label": "Timeline or deadline",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "meeting-notes",
+    "project-charter",
+    "business-case"
+   ],
+   "mustKnow": [
+    "the business problem and objective",
+    "scope boundaries",
+    "the main stakeholders",
+    "how success will be measured"
+   ],
+   "guidance": "Business requirements in a table: ID (BR-1...), requirement (\"The business needs...\"), rationale, priority (MoSCoW), source. Requirements describe what, not how.",
+   "webResearch": false
+  },
+  {
+   "key": "frd",
+   "name": "Functional Requirements Document (FRD)",
+   "phase": "Documentation",
+   "summary": "How the system must behave: functional requirements traced to business requirements.",
+   "core": true,
+   "idPrefix": "FR-",
+   "sections": [
+    "Document Control",
+    "Purpose and Scope",
+    "System Overview",
+    "User Roles and Permissions",
+    "Functional Requirements",
+    "Business Rules",
+    "Data Requirements",
+    "Interface and Integration Requirements",
+    "Reporting Requirements",
+    "Non-Functional Requirements",
+    "Error Handling",
+    "Assumptions and Dependencies",
+    "Traceability to Business Requirements",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "system",
+     "label": "System or application",
+     "type": "textarea",
+     "required": true,
+     "placeholder": "Which system(s) does this cover?"
+    },
+    {
+     "key": "integrations",
+     "label": "Integrations",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Core banking, CRM, payment gateway..."
+    }
+   ],
+   "rules": [
+    "ids",
+    "table",
+    "trace:BR-"
+   ],
+   "buildsOn": [
+    "brd",
+    "process-map",
+    "business-rules"
+   ],
+   "mustKnow": [
+    "the system in scope",
+    "user roles",
+    "integrations"
+   ],
+   "guidance": "Functional requirements in a table: ID (FR-1...), \"The system shall...\", priority, traces to (BR-x). Each must be testable.",
+   "webResearch": false
+  },
+  {
+   "key": "nfr",
+   "name": "Non-functional requirements",
+   "phase": "Documentation",
+   "summary": "Performance, security, availability, compliance, usability and other quality attributes.",
+   "core": false,
+   "idPrefix": "NFR-",
+   "sections": [
+    "Performance",
+    "Scalability",
+    "Availability and Resilience",
+    "Security",
+    "Privacy and Compliance",
+    "Usability and Accessibility",
+    "Audit and Logging",
+    "Supportability",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "system",
+     "label": "System",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "Every NFR measurable (e.g. p95 < 2 s at 500 concurrent users).",
+   "webResearch": false
+  },
+  {
+   "key": "user-stories",
+   "name": "User stories & acceptance criteria",
+   "phase": "Documentation",
+   "summary": "INVEST user stories with Given/When/Then acceptance criteria, ready for Jira.",
+   "core": true,
+   "idPrefix": "US-",
+   "sections": [
+    "Epic Summary",
+    "User Stories",
+    "Definition of Ready",
+    "Definition of Done",
+    "Story Map",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "feature",
+     "label": "Feature or epic",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    },
+    {
+     "key": "personas",
+     "label": "User personas",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Applicant, loan officer, underwriter..."
+    }
+   ],
+   "rules": [
+    "ids",
+    "user-story",
+    "gherkin",
+    "trace:FR-"
+   ],
+   "buildsOn": [
+    "frd",
+    "brd"
+   ],
+   "mustKnow": [
+    "the users/personas",
+    "the feature boundaries"
+   ],
+   "guidance": "Each story: \"### US-n: title\", then \"As a <persona>, I want <capability>, so that <benefit>.\", priority, story points (Fibonacci), traces to FR-x/BR-x, and acceptance criteria as \"Given ... When ... Then ...\" lines (at least 2 per story, include a negative case).",
+   "webResearch": false
+  },
+  {
+   "key": "backlog",
+   "name": "Epics, features & backlog",
+   "phase": "Documentation",
+   "summary": "Epic \u2192 feature \u2192 story breakdown and a groomed backlog.",
+   "core": false,
+   "idPrefix": "EP-",
+   "sections": [
+    "Epics",
+    "Features",
+    "Backlog",
+    "Release Slicing",
+    "Dependencies",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "product",
+     "label": "Product or initiative",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "user-stories"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "wireframe-spec",
+   "name": "Wireframe / screen specification",
+   "phase": "Documentation",
+   "summary": "Screen-by-screen spec with fields, validations, states and a low-fidelity layout.",
+   "core": false,
+   "idPrefix": "SCR-",
+   "sections": [
+    "Screen Inventory",
+    "Navigation Flow",
+    "Screen Specifications",
+    "Field Validations",
+    "Error and Empty States",
+    "Accessibility Notes",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "screens",
+     "label": "Screens or journey",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table",
+    "mermaid"
+   ],
+   "buildsOn": [
+    "user-stories",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "Navigation flow as a mermaid flowchart. For each screen, an ASCII low-fidelity layout in a code block plus a field table.",
+   "webResearch": false
+  },
+  {
+   "key": "rtm",
+   "name": "Requirements traceability matrix (RTM)",
+   "phase": "Documentation",
+   "summary": "Trace business \u2192 functional requirements \u2192 user stories \u2192 test cases.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Traceability Matrix",
+    "Coverage Summary",
+    "Gaps and Orphans",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Optional"
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd",
+    "user-stories",
+    "uat-cases"
+   ],
+   "mustKnow": [],
+   "guidance": "Use only IDs that exist in the earlier artifacts. Flag BRs without FRs, FRs without stories, and stories without tests.",
+   "webResearch": false
+  },
+  {
+   "key": "glossary",
+   "name": "Glossary, assumptions, constraints & dependencies",
+   "phase": "Documentation",
+   "summary": "Shared vocabulary and the assumptions, constraints and dependencies register.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Glossary",
+    "Assumptions",
+    "Constraints",
+    "Dependencies",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "notes",
+     "label": "Terms or notes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "review-pack",
+   "name": "Requirements review & walkthrough pack",
+   "phase": "Validation & sign-off",
+   "summary": "Agenda, checklist and questions for a requirements walkthrough with business and IT.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Review Objective",
+    "Participants",
+    "Agenda",
+    "Review Checklist",
+    "Questions per Section",
+    "Feedback Log Template",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "audience",
+     "label": "Audience",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "conflict-resolution",
+   "name": "Conflicting requirements & trade-offs",
+   "phase": "Validation & sign-off",
+   "summary": "Analyse conflicting requirements and propose resolution options.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Conflicts Identified",
+    "Stakeholder Positions",
+    "Options and Trade-offs",
+    "Recommendation",
+    "Decision Record",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "conflict",
+     "label": "Describe the conflict",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "signoff",
+   "name": "Sign-off document & version log",
+   "phase": "Validation & sign-off",
+   "summary": "Formal approval page with approvers, version history and conditions.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Document Summary",
+    "Version History",
+    "Approvers",
+    "Conditions of Approval",
+    "Sign-off Statement",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "approvers",
+     "label": "Approvers",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Name, role"
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "sprint-refinement",
+   "name": "Sprint planning & refinement notes",
+   "phase": "Delivery support",
+   "summary": "Refinement outcomes, sprint goal, ready stories and open points.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Sprint Goal",
+    "Stories Refined",
+    "Estimates",
+    "Dependencies and Blockers",
+    "Questions for PO",
+    "Next Steps",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "sprint",
+     "label": "Sprint and team",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    },
+    {
+     "key": "notes",
+     "label": "Session notes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [
+    "user-stories",
+    "backlog"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "dev-qa-clarifications",
+   "name": "Dev / QA clarifications",
+   "phase": "Delivery support",
+   "summary": "Answer developer and QA questions from the approved requirements, and log decisions.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Questions and Answers",
+    "Requirement References",
+    "Decisions Logged",
+    "Items Needing Product Owner",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "questions",
+     "label": "Questions from dev or QA",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [
+    "frd",
+    "user-stories",
+    "brd"
+   ],
+   "mustKnow": [],
+   "guidance": "Answer only from the requirements given; when they do not cover a question, say so and route it to the product owner.",
+   "webResearch": false
+  },
+  {
+   "key": "change-request",
+   "name": "Change request & impact analysis",
+   "phase": "Delivery support",
+   "summary": "Document a change request and analyse its impact on scope, cost, schedule and artifacts.",
+   "core": false,
+   "idPrefix": "CR-",
+   "sections": [
+    "Change Description",
+    "Reason for Change",
+    "Impacted Requirements",
+    "Impact Analysis",
+    "Options",
+    "Recommendation",
+    "Approval",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "change",
+     "label": "Requested change",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "frd",
+    "user-stories"
+   ],
+   "mustKnow": [],
+   "guidance": "List every impacted requirement ID from earlier artifacts. Impact table: area, impact, effort, risk.",
+   "webResearch": false
+  },
+  {
+   "key": "raid-log",
+   "name": "RAID log",
+   "phase": "Delivery support",
+   "summary": "Risks, assumptions, issues and dependencies with owners and mitigation.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Risks",
+    "Assumptions",
+    "Issues",
+    "Dependencies",
+    "Top Items for Leadership",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "notes",
+     "label": "Known risks or issues",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "brd",
+    "project-charter"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "uat-cases",
+   "name": "UAT test cases",
+   "phase": "Testing & quality",
+   "summary": "User acceptance test cases with steps, data and expected results, traced to requirements.",
+   "core": true,
+   "idPrefix": "TC-",
+   "sections": [
+    "UAT Scope",
+    "Entry and Exit Criteria",
+    "Test Data",
+    "Test Cases",
+    "Traceability",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "scope",
+     "label": "What to test",
+     "type": "textarea",
+     "required": false,
+     "placeholder": "Leave blank to cover the user stories of this initiative"
+    },
+    {
+     "key": "environment",
+     "label": "Test environment",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table",
+    "trace:US-"
+   ],
+   "buildsOn": [
+    "user-stories",
+    "frd",
+    "brd"
+   ],
+   "mustKnow": [
+    "what is in UAT scope"
+   ],
+   "guidance": "Test cases table: ID (TC-1...), title, traces to (US-x/FR-x), preconditions, steps, test data, expected result, priority. Cover positive, negative and boundary cases.",
+   "webResearch": false
+  },
+  {
+   "key": "test-scenarios",
+   "name": "Test scenarios (QA)",
+   "phase": "Testing & quality",
+   "summary": "High-level test scenarios derived from requirements for the QA team.",
+   "core": false,
+   "idPrefix": "TS-",
+   "sections": [
+    "Scenario List",
+    "Coverage by Requirement",
+    "Edge Cases",
+    "Non-Functional Tests",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "scope",
+     "label": "Scope",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [
+    "frd",
+    "user-stories"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "uat-plan",
+   "name": "UAT plan",
+   "phase": "Testing & quality",
+   "summary": "Plan for user acceptance testing: schedule, users, environment, defect process.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Objectives",
+    "Scope",
+    "Participants",
+    "Schedule",
+    "Environment and Data",
+    "Defect Management",
+    "Entry and Exit Criteria",
+    "Sign-off",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "dates",
+     "label": "Dates",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "uat-cases"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "defect-triage",
+   "name": "Defect triage",
+   "phase": "Testing & quality",
+   "summary": "Classify reported defects by severity, root cause and requirement, and propose next steps.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Defect Summary",
+    "Triage Table",
+    "Requirement Gaps Found",
+    "Recommendations",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "defects",
+     "label": "Defects reported",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "frd",
+    "user-stories"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "release-notes",
+   "name": "Release notes",
+   "phase": "Release & change management",
+   "summary": "Customer- or user-facing release notes.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Highlights",
+    "New Features",
+    "Improvements",
+    "Fixes",
+    "Known Issues",
+    "Impact on Users",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "release",
+     "label": "Release name / version",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    },
+    {
+     "key": "changes",
+     "label": "What changed",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [
+    "user-stories",
+    "change-request"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "training-guide",
+   "name": "Training material, user guide & FAQ",
+   "phase": "Release & change management",
+   "summary": "Step-by-step user guide, training outline and FAQ.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Audience",
+    "Training Outline",
+    "Step-by-step Guide",
+    "FAQ",
+    "Quick Reference",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "audience",
+     "label": "Audience",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [
+    "user-stories",
+    "process-map"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "go-live-checklist",
+   "name": "Go-live readiness & cutover plan",
+   "phase": "Release & change management",
+   "summary": "Readiness checklist, cutover steps, rollback and hypercare.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Readiness Checklist",
+    "Cutover Plan",
+    "Rollback Plan",
+    "Communication Plan",
+    "Hypercare",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "date",
+     "label": "Go-live date",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "benefits-realization",
+   "name": "Benefits realisation report",
+   "phase": "Post-implementation",
+   "summary": "Measure KPIs against the business case.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Expected Benefits",
+    "Actual Results",
+    "Variance Analysis",
+    "Lessons",
+    "Next Actions",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "results",
+     "label": "Measured results",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [
+    "business-case",
+    "project-charter"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "feedback-analysis",
+   "name": "Feedback analysis & enhancements",
+   "phase": "Post-implementation",
+   "summary": "Themes from user feedback and a prioritised enhancement list.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Feedback Sources",
+    "Themes",
+    "Sentiment",
+    "Enhancement Backlog",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "feedback",
+     "label": "Feedback",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "lessons-learned",
+   "name": "Lessons learned",
+   "phase": "Post-implementation",
+   "summary": "What went well, what did not, and improvements for next time.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "What Went Well",
+    "What Did Not Go Well",
+    "Root Causes",
+    "Recommendations",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "notes",
+     "label": "Retrospective notes",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "status-report",
+   "name": "Status report",
+   "phase": "Communication & reporting",
+   "summary": "Weekly status with RAG rating, progress, risks and asks.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Overall Status (RAG)",
+    "Progress This Period",
+    "Planned Next Period",
+    "Risks and Issues",
+    "Decisions Needed",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "period",
+     "label": "Period",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    },
+    {
+     "key": "updates",
+     "label": "Updates",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "exec-summary",
+   "name": "Executive summary / presentation outline",
+   "phase": "Communication & reporting",
+   "summary": "One-page summary or slide outline for leadership.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Key Message",
+    "Context",
+    "Findings",
+    "Recommendation",
+    "Asks",
+    "Slide Outline",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "audience",
+     "label": "Audience",
+     "type": "text",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [],
+   "buildsOn": [
+    "brd",
+    "business-case",
+    "status-report"
+   ],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "dashboard-spec",
+   "name": "Leadership dashboard specification",
+   "phase": "Communication & reporting",
+   "summary": "KPIs, visuals, data sources and refresh for a BI dashboard.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Purpose and Audience",
+    "KPIs",
+    "Visuals",
+    "Data Sources",
+    "Filters and Drill-downs",
+    "Refresh and Ownership",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "kpis",
+     "label": "KPIs to show",
+     "type": "textarea",
+     "required": false,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "compliance-requirements",
+   "name": "Regulatory & compliance requirements",
+   "phase": "Governance & compliance",
+   "summary": "Regulations that apply (GDPR, SOX, HIPAA, PCI DSS...) turned into requirements and controls.",
+   "core": false,
+   "idPrefix": "CMP-",
+   "sections": [
+    "Applicable Regulations",
+    "Compliance Requirements",
+    "Controls",
+    "Evidence and Audit",
+    "Risks",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "context",
+     "label": "Data and processes involved",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "ids",
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "Cite the regulation and section for each requirement. This is guidance, not legal advice; say so.",
+   "webResearch": true
+  },
+  {
+   "key": "privacy-assessment",
+   "name": "Data privacy impact assessment",
+   "phase": "Governance & compliance",
+   "summary": "DPIA: personal data, purpose, lawful basis, risks and mitigations.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Processing Description",
+    "Personal Data Inventory",
+    "Lawful Basis",
+    "Data Flows",
+    "Risks",
+    "Mitigations",
+    "Residual Risk",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "processing",
+     "label": "Processing activity",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  },
+  {
+   "key": "rfp-evaluation",
+   "name": "Vendor / RFP evaluation",
+   "phase": "Governance & compliance",
+   "summary": "RFP requirements, weighted scoring and a vendor recommendation.",
+   "core": false,
+   "idPrefix": null,
+   "sections": [
+    "Evaluation Criteria",
+    "Weighted Scoring",
+    "Vendor Comparison",
+    "Risks",
+    "Recommendation",
+    "Open Questions"
+   ],
+   "fields": [
+    {
+     "key": "vendors",
+     "label": "Vendors and notes",
+     "type": "textarea",
+     "required": true,
+     "placeholder": ""
+    }
+   ],
+   "rules": [
+    "table"
+   ],
+   "buildsOn": [],
+   "mustKnow": [],
+   "guidance": "",
+   "webResearch": false
+  }
+ ]
+}

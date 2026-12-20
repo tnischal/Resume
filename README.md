@@ -7,6 +7,7 @@ One **Spring Boot 4 (Java 21)** app + one **React 19 (Vite, TypeScript)** app.
 - `/projects/support-agent` : Project 1 write-up + live playground
 - `/projects/tartam-sagar` : Project 2 write-up + "Ask the scripture" (RAG)
 - `/projects/tartam-sagar/reader` : the Tartam Sagar reader (its own small React app, `frontend/reader.html`)
+- `/projects/ba-copilot` : Project 3 write-up + BA Copilot playground
 
 ## Run locally
 
@@ -61,6 +62,10 @@ In AWS, put the same keys in Secrets Manager / Parameter Store and inject them a
 | `RAG_AUTO_INDEX`, `RAG_COLLECTION` | `true`, `chaupai_embeddings` | Embed new or changed verses on startup, and where vectors are stored |
 | `TTS_URL` | (empty: device voices) | Optional Piper server for read-aloud |
 | `TRAFFIC_ENABLED`, `TRAFFIC_INTERVAL_MS`, `TRAFFIC_MAX_ORDERS` | `true`, `3500`, `90` | Live store traffic |
+| `LLM_TIMEOUT_SECONDS` | `120` | Wait for one LLM answer (long documents) |
+| `OPENAI_TRANSCRIBE_MODEL` | `gpt-4o-mini-transcribe` | Speech-to-text for Project 3 audio input |
+| `P3_VISION_MODEL` | (empty: `OPENAI_MODEL`) | Reads whiteboards and screenshots in Project 3 |
+| `P3_MAX_CONTEXT_CHARS`, `P3_DRAFT_MAX_TOKENS`, `P3_RETENTION_DAYS` | `28000`, `8000`, `7` | Project 3 context budget, document size, idle-workspace clean-up |
 
 For every chat message the backend sends the model the selected customer's full data (orders, payments,
 shipments, refunds) plus the deterministic decision, and the model writes the reply from that data only.
@@ -195,3 +200,22 @@ project2
 - Container runs on ECS Fargate / App Runner; put the API key in Secrets Manager.
 - Rate limiting is in-process per IP; behind a load balancer use API Gateway/WAF or Redis.
 - The sandbox is shared by all visitors; reset restores seed data.
+
+## Project 3: BA Copilot
+
+A configurable agent for business analysts (package `project3`). Set up once: BA profile (years of experience set the
+role level), a company standards profile researched with the model's web search and edited by the BA, and company
+documents (guardrails always sent in full; policies, templates and glossaries retrieved by hybrid search).
+Then pick any of 49 tasks from `backend/src/main/resources/project3/task-catalog.json` (fields, sections, ID prefix,
+validation rules, which tasks it builds on). Adding a task is a config change.
+
+```
+task config -> role context -> initiative memory (earlier artifacts, inputs, answers; budgeted) -> retrieval ->
+readiness check (pauses with questions = human in the loop) -> draft -> rule validation -> AI review ->
+one revision if needed -> save version (+ stale flags on dependents, open questions)   (streamed over SSE)
+```
+
+Inputs can be typed, pasted, recorded (speech-to-text), images (vision) or text files; all are stored as evidence under
+an initiative so later tasks reuse them. Each visitor has a private workspace (`X-Workspace-Id`, a UUID in local
+storage); idle workspaces are deleted after `P3_RETENTION_DAYS`. Artifacts export to Word, PDF (print), Markdown and CSV.
+Without an API key the flow still runs and drafts are structured templates.

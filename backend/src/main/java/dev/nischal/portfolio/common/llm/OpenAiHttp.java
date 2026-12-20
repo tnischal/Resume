@@ -25,7 +25,7 @@ public class OpenAiHttp {
 
     private static RestClient build(LlmProperties props) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
-        factory.setReadTimeout(Duration.ofSeconds(45));
+        factory.setReadTimeout(Duration.ofSeconds(props.timeoutSeconds()));
         return RestClient.builder()
                 .baseUrl(props.baseUrl())
                 .requestFactory(factory)
