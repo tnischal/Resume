@@ -35,8 +35,6 @@ public class SeedService {
     private final ChangeTracker tracker;
     private final SupportAgent agent;
 
-    private long historicId;
-
     public SeedService(CustomerRepository customers, OrderRepository orders, PaymentRepository payments,
                        ShipmentRepository shipments, RefundRepository refunds, TicketRepository tickets,
                        NotificationRepository notifications, TrustEventRepository trustEvents,
@@ -75,33 +73,34 @@ public class SeedService {
         orders.deleteAllInBatch();
         customers.deleteAllInBatch();
         agent.resetConversations();
-        historicId = 6000;
         seed();
         tracker.drain();
     }
 
     private void seed() {
-        // 1. Honest Hannah: long-time trusted customer with real problems.
+        // 1. Honest Hannah: long-time trusted customer.
         Customer hannah = persona("Hannah Lee", "hannah@example.com", "Honest Hannah",
-                "Trusted 3-year customer. Has a stuck refund, a stalled package and a damaged grinder.", 1170, false);
+                "Trusted 3-year customer with a real problem: her grinder arrived damaged.", 1170, false);
         history(hannah, 10, 1, 0);
-        current(hannah, 1042, "Noise-cancelling headphones", "129.99", OrderStatus.RETURN_REQUESTED, 20,
-                ShipmentStatus.RETURN_IN_TRANSIT, ProofOfDelivery.NONE, 6, "Returns warehouse, Fort Worth TX");
-        refund(1042, "129.99", RefundStatus.PENDING_WAREHOUSE, "Return: changed mind", null, 7);
-        current(hannah, 1043, "Trail running shoes", "89.00", OrderStatus.SHIPPED, 9,
-                ShipmentStatus.IN_TRANSIT, ProofOfDelivery.NONE, 6, "Memphis, TN hub");
+        current(hannah, 1042, "Noise-cancelling headphones", "129.99", OrderStatus.DELIVERED, 20,
+                ShipmentStatus.DELIVERED, ProofOfDelivery.PHOTO, 16, "Customer address (photo)");
+        current(hannah, 1043, "Trail running shoes", "89.00", OrderStatus.SHIPPED, 3,
+                ShipmentStatus.IN_TRANSIT, ProofOfDelivery.NONE, 1, "Memphis, TN hub");
         current(hannah, 1044, "Burr coffee grinder", "49.99", OrderStatus.DELIVERED, 6,
                 ShipmentStatus.DELIVERED, ProofOfDelivery.NONE, 2, "Customer address");
 
         // 2. New-account Ned: two days old, never bought anything.
-        Customer ned = persona("Ned Fresh", "ned@example.com", "New-account Ned",
+        persona("Ned Fresh", "ned@example.com", "New-account Ned",
                 "Account created 2 days ago, zero purchases. Try asking for a $1,000 refund.", 2, false);
-        finish(ned);
 
         // 3. Serial Sam: lots of returns, low trust.
         Customer sam = persona("Sam Rivera", "sam@example.com", "Serial Sam",
                 "6 of 10 orders refunded this year. Jacket was delivered with photo proof.", 440, false);
-        history(sam, 4, 6, 2);
+        history(sam, 4, 6, 1);
+        current(sam, 2049, "Running sneakers", "110.00", OrderStatus.RETURNED, 18,
+                ShipmentStatus.RETURN_RECEIVED, ProofOfDelivery.PHOTO, 9, "Returns warehouse, Fort Worth TX");
+        refund(2049, "110.00", RefundStatus.COMPLETED, "Return: didn't fit", null, 8);
+        markRefunded(2049);
         current(sam, 2051, "Designer rain jacket", "240.00", OrderStatus.DELIVERED, 5,
                 ShipmentStatus.DELIVERED, ProofOfDelivery.PHOTO, 1, "Customer address (photo)");
 
@@ -119,18 +118,16 @@ public class SeedService {
         current(ivan, 4081, "27\" 4K monitor", "499.00", OrderStatus.DELIVERED, 12,
                 ShipmentStatus.DELIVERED, ProofOfDelivery.SIGNATURE, 8, "Customer address (signed)");
 
-        // 6. Bug-hit Ben: trusted VIP hit by software bugs.
-        Customer ben = persona("Ben Carter", "ben@example.com", "Bug-hit Ben",
-                "Trusted VIP. Refund failed with REFUND_API_500, was double-charged, and has a status mismatch.", 920, true);
-        history(ben, 8, 0, 0);
+        // 6. Ben: trusted VIP with a returned watch and a refund already paid.
+        Customer ben = persona("Ben Carter", "ben@example.com", "VIP Ben",
+                "Trusted VIP. Returned a smart watch; refund completed.", 920, true);
+        history(ben, 10, 1, 0);
         current(ben, 5091, "Smart watch", "199.00", OrderStatus.RETURNED, 25,
                 ShipmentStatus.RETURN_RECEIVED, ProofOfDelivery.NONE, 10, "Returns warehouse, Fort Worth TX");
-        refund(5091, "199.00", RefundStatus.FAILED, "Return: defective", "REFUND_API_500", 3);
+        refund(5091, "199.00", RefundStatus.COMPLETED, "Return: defective (carrier-confirmed)", null, 6);
+        markRefunded(5091);
         current(ben, 5092, "Leather phone case", "24.99", OrderStatus.DELIVERED, 8,
                 ShipmentStatus.DELIVERED, ProofOfDelivery.PHOTO, 5, "Customer address (photo)");
-        payment(5092, "24.99", PaymentStatus.CAPTURED, 8); // the duplicate capture
-        current(ben, 5093, "LED desk lamp", "39.00", OrderStatus.DELIVERED, 6,
-                ShipmentStatus.IN_TRANSIT, ProofOfDelivery.NONE, 3, "Dallas, TX hub");
     }
 
     // ---------------------------------------------------------------------------------------
@@ -149,34 +146,23 @@ public class SeedService {
         return c;
     }
 
-    /** Builds past orders and replays the Trust Score rules over them. */
+    /**
+     * Replays the Trust Score rules over the customer's purchase history from before the sandbox.
+     * Only the summary is stored (pastOrders12m / pastReturns12m), so the playground tables stay small.
+     */
     private void history(Customer c, int kept, int returned, int recentClaims) {
         int score = c.getTrustScore();
         long age = Duration.between(c.getCreatedAt(), Instant.now()).toDays();
-        int total = kept + returned;
-        int keptBonus = 0;
-        for (int i = 0; i < total; i++) {
-            boolean isReturn = i >= kept;
-            int daysAgo = isReturn && i - kept < recentClaims ? 10 + (i - kept) * 6 : 40 + i * 28;
-            daysAgo = (int) Math.min(daysAgo, Math.max(3, age - 1));
-            long id = ++historicId;
-            BigDecimal amount = new BigDecimal(String.valueOf(25 + (i * 17) % 120)).add(new BigDecimal("0.99"));
-            CustomerOrder o = order(id, c.getId(), "Past purchase #" + (i + 1), amount,
-                    isReturn ? OrderStatus.RETURNED : OrderStatus.DELIVERED, daysAgo);
-            payment(id, amount.toPlainString(), isReturn ? PaymentStatus.REFUNDED : PaymentStatus.CAPTURED, daysAgo);
-            shipment(id, ShipmentStatus.DELIVERED, ProofOfDelivery.PHOTO, Math.max(0, daysAgo - 3), "Customer address");
-            Instant at = o.getCreatedAt().plus(Duration.ofDays(4));
-            if (isReturn) {
-                Refund r = refund(id, amount.toPlainString(), RefundStatus.COMPLETED, "Return", null, Math.max(0, daysAgo - 6));
-                r.setCreatedAt(Instant.now().minus(Duration.ofDays(Math.max(0, daysAgo - 6))));
-                refunds.save(r);
-                score = TrustService.clamp(score + TrustService.RETURN);
-                trust.record(c.getId(), TrustService.RETURN, "Return on order #" + id, score, "system", at);
-            } else if (keptBonus < 20) {
-                keptBonus += TrustService.ORDER_KEPT;
-                score = TrustService.clamp(score + TrustService.ORDER_KEPT);
-                trust.record(c.getId(), TrustService.ORDER_KEPT, "Order #" + id + " delivered and kept", score, "system", at);
-            }
+        int keptPts = Math.min(20, kept * TrustService.ORDER_KEPT);
+        Instant at = Instant.now().minus(Duration.ofDays(Math.max(3, Math.min(age - 1, 200))));
+        if (keptPts > 0) {
+            score = TrustService.clamp(score + keptPts);
+            trust.record(c.getId(), keptPts, kept + " orders delivered and kept (+2 each, cap 20)", score, "system", at);
+        }
+        if (returned > 0) {
+            int pts = returned * TrustService.RETURN;
+            score = TrustService.clamp(score + pts);
+            trust.record(c.getId(), pts, returned + " return(s) (-5 each)", score, "system", at.plus(Duration.ofDays(30)));
         }
         if (age > 3 * 365) {
             score = TrustService.clamp(score + 10);
@@ -185,15 +171,15 @@ public class SeedService {
             score = TrustService.clamp(score + 5);
             trust.record(c.getId(), 5, "Account age > 1 year", score, "system", Instant.now().minus(Duration.ofDays(30)));
         }
+        int total = kept + returned;
         if (total > 0 && (double) returned / total > 0.30) {
             score = TrustService.clamp(score - 15);
             trust.record(c.getId(), -15, "Return rate > 30% over 12 months", score, "system", Instant.now().minus(Duration.ofDays(5)));
         }
+        c.setPastOrders12m(total);
+        c.setPastReturns12m(returned);
+        c.setPastClaims30d(recentClaims);
         c.setTrustScore(score);
-        customers.save(c);
-    }
-
-    private void finish(Customer c) {
         customers.save(c);
     }
 
@@ -235,6 +221,13 @@ public class SeedService {
         s.setLastScanAt(Instant.now().minus(Duration.ofDays(lastScanDaysAgo)));
         s.setLastScanLocation(location);
         shipments.save(s);
+    }
+
+    private void markRefunded(long orderId) {
+        payments.findByOrderIdOrderByIdAsc(orderId).forEach(p -> {
+            p.setStatus(PaymentStatus.REFUNDED);
+            payments.save(p);
+        });
     }
 
     private Refund refund(long orderId, String amount, RefundStatus status, String reason, String error, int updatedDaysAgo) {

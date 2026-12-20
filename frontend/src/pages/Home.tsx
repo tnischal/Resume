@@ -49,6 +49,23 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="section" id="skills">
+        <div className="container">
+          <span className="eyebrow">Technical skills</span>
+          <h2 className="section-title">Toolbox</h2>
+          <div className="skills-grid">
+            {skills.map((g) => (
+              <div className="card" key={g.group}>
+                <h4>{g.group}</h4>
+                <div className="chips">
+                  {g.items.map((s) => <span className="chip" key={s}>{s}</span>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="section" id="projects-teaser">
         <div className="container">
           <span className="eyebrow">AI Projects</span>
@@ -76,23 +93,6 @@ export default function Home() {
           <h2 className="section-title">Where I've worked</h2>
           <div className="timeline">
             {experience.map((job) => <JobCard key={job.company} job={job} />)}
-          </div>
-        </div>
-      </section>
-
-      <section className="section" id="skills">
-        <div className="container">
-          <span className="eyebrow">Technical skills</span>
-          <h2 className="section-title">Toolbox</h2>
-          <div className="skills-grid">
-            {skills.map((g) => (
-              <div className="card" key={g.group}>
-                <h4>{g.group}</h4>
-                <div className="chips">
-                  {g.items.map((s) => <span className="chip" key={s}>{s}</span>)}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </section>

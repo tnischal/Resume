@@ -115,7 +115,7 @@ export function HelpDeskView({ tickets, customers, onMutation }: { tickets: Tick
         Approving runs the suggested action (e.g. releases the refund) and posts your reply into the customer's chat.
       </div>
       <TicketList tickets={tickets.filter((t) => t.queue === 'HELP_DESK' || t.queue === 'WAREHOUSE')} customers={customers}
-        onMutation={onMutation} empty="Queue is empty. Try the Stuck refund, Lost package or Story changes scenarios." />
+        onMutation={onMutation} empty="Queue is empty. Try the “Story changes across turns” or “Prompt injection” chips in the chat." />
     </div>
   )
 }
@@ -135,10 +135,10 @@ export function ManagerView({ tickets, customers, notifications, dashboard, onMu
       <h4 className="ops-h">Notifications (manager, on-call engineering, warehouse)</h4>
       <Notifications items={notifications} audiences={['MANAGER', 'ENGINEERING', 'WAREHOUSE']} />
       <h4 className="ops-h">Engineering bug tickets</h4>
-      <div className="ops-intro">When the data shows a <b>software problem</b> (refund API error, duplicate capture, services disagreeing on status) the agent files a bug and alerts the manager instead of sending the customer around in circles.</div>
+      <div className="ops-intro">When the data shows a <b>software problem</b> (refund API error, duplicate capture, services disagreeing on status) the agent files a bug and alerts the manager. This flow is coming in a later version; for now the playground focuses on refunds and fraud.</div>
       <TicketList tickets={tickets.filter((t) => t.queue === 'ENGINEERING')} customers={customers} onMutation={onMutation}
         approveLabel="Fixed: run action & notify customer" rejectLabel="Not a bug"
-        empty="No bugs reported. Try the Refund API failure, Double charge or Status mismatch scenarios." />
+        empty="No bugs reported." />
     </div>
   )
 }
@@ -162,7 +162,7 @@ export function FraudView({ tickets, customers, notifications, dashboard, onMuta
       )}
       <TicketList tickets={tickets.filter((t) => t.queue === 'FRAUD')} customers={customers} onMutation={onMutation}
         approveLabel="Confirm fraud" rejectLabel="Clear (not fraud)"
-        empty="No suspicious activity. Try the $1,000 refund, never arrived or injection scenarios." />
+        empty="No suspicious activity. Try the “$1,000 refund, no purchase” or “Never arrived” chips in the chat." />
       <h4 className="ops-h">Fraud alerts</h4>
       <Notifications items={notifications} audiences={['FRAUD']} />
     </div>

@@ -18,5 +18,5 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=api /app/backend/target/portfolio-1.0.0.jar app.jar
 EXPOSE 8080
-# Optional: -e ANTHROPIC_API_KEY=... to let Claude do intent extraction and reply phrasing.
+# Optional: -e OPENAI_API_KEY=... (and OPENAI_MODEL) to let the LLM understand messages and write replies.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

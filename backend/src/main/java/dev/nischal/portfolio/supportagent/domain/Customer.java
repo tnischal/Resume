@@ -23,4 +23,8 @@ public class Customer {
     private int trustScore;
     private boolean flagged;
     private boolean vip;
+    /** Purchase history from before the sandbox (summary only, so the playground tables stay small). */
+    private int pastOrders12m;
+    private int pastReturns12m;
+    private int pastClaims30d;
 }

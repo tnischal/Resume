@@ -282,23 +282,23 @@ public class SupportAgent {
         String reply = out.draft;
         String replySource = "template";
         Map<String, Object> replyData = new LinkedHashMap<>();
-        boolean lowTrustTemplate = tier == TrustTier.LOW && out.queue != null;
-        if (out.templateOnly || lowTrustTemplate) {
-            replyData.put("llm", "bypassed: " + (lowTrustTemplate ? "low-trust customers get fixed templates" : "high-risk replies use fixed templates"));
-        } else if (llm.available()) {
-            String prompt = Prompts.replyPrompt(customer.getName(), out.decision, out.facts, out.draft);
-            Optional<LlmCall> call = llm.complete(Prompts.REPLY_SYSTEM, prompt, 600);
-            if (call.isPresent() && !call.get().response().isBlank()) {
+        boolean strict = out.templateOnly || (tier == TrustTier.LOW && out.queue != null);
+        replyData.put("mode", strict ? "STRICT (low trust / high risk: short, polite, no details)" : "NORMAL");
+        if (llm.available()) {
+            Map<String, Object> context = customerContext(customer, myOrders);
+            String prompt = Prompts.replyPrompt(customer.getName(), out.decision, strict, out.facts, context, out.draft, masked.text(), json);
+            Optional<LlmCall> call = llm.complete(strict ? Prompts.REPLY_SYSTEM_STRICT : Prompts.REPLY_SYSTEM, prompt, 600);
+            if (call.isPresent()) {
                 LlmCall c = call.get();
                 llmIn += c.inputTokens(); llmOut += c.outputTokens(); llmCost += c.costUsd();
                 reply = c.response();
                 replySource = "llm";
                 replyData.put("llm", llmView(c));
             } else {
-                replyData.put("llm", "LLM failed; used template");
+                replyData.put("llm", "LLM failed; used the rule-based template");
             }
         } else {
-            replyData.put("llm", "disabled (no API key); used template");
+            replyData.put("llm", "disabled (no OPENAI_API_KEY); used the rule-based template");
         }
         replyData.put("template", out.draft);
         replyData.put("final", reply);
@@ -400,7 +400,7 @@ public class SupportAgent {
                 o.priority = Priority.HIGH;
                 o.suggestedAction = "DENY_AND_FLAG";
                 o.templateOnly = true;
-                o.draft = "Thanks for reaching out. Your request has been submitted for review by our specialist team, and you'll hear back within 3 to 5 business days.";
+                o.draft = "Thanks for reaching out. Your request has been passed to our help desk team for review, and a specialist will respond within 3 to 5 business days.";
             }
             case HELP_DESK_REVIEW -> {
                 o.rule = ra.explanation();
@@ -409,8 +409,8 @@ public class SupportAgent {
                 o.priority = requested.compareTo(new BigDecimal("300")) > 0 ? Priority.HIGH : Priority.MEDIUM;
                 o.suggestedAction = "APPROVE_REFUND";
                 o.draft = ra.trustTier() == TrustTier.LOW
-                        ? "Your request has been submitted for review and you'll hear back within 3 to 5 business days."
-                        : "I've passed your request for order" + oid + " to a support specialist with all the details, so you won't need to repeat yourself. You'll hear back " + SLA + ".";
+                        ? "Your request has been submitted for review. A help desk specialist will respond within 3 to 5 business days."
+                        : "I've passed your request for order" + oid + " to our help desk team with all the details, so you won't need to repeat yourself. A help desk specialist will respond " + SLA + ".";
             }
             case ASK_EVIDENCE -> {
                 o.rule = "Damage claim without photo";
@@ -705,7 +705,9 @@ public class SupportAgent {
         List<Refund> rs = ids.isEmpty() ? List.of() : refunds.findByOrderIdIn(ids);
         int refundedOrders = (int) rs.stream().map(Refund::getOrderId).distinct().count();
         int claims30 = (int) rs.stream().filter(r -> r.getCreatedAt().isAfter(Instant.now().minus(Duration.ofDays(30)))).count();
-        return new CustomerFacts(Duration.between(c.getCreatedAt(), Instant.now()).toDays(), recent.size(), refundedOrders, claims30);
+        // Live sandbox rows + the customer's summarised history from before the sandbox.
+        return new CustomerFacts(Duration.between(c.getCreatedAt(), Instant.now()).toDays(),
+                recent.size() + c.getPastOrders12m(), refundedOrders + c.getPastReturns12m(), claims30 + c.getPastClaims30d());
     }
 
     private CustomerOrder pickOrder(String intent, List<CustomerOrder> myOrders) {
@@ -738,6 +740,28 @@ public class SupportAgent {
         } catch (Exception e) {
             return Optional.empty();
         }
+    }
+
+    /** Everything the system knows about this customer, sent to the LLM so it can answer from real data. */
+    private Map<String, Object> customerContext(Customer c, List<CustomerOrder> myOrders) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("customer", Map.of("firstName", c.getName().split(" ")[0], "customerSinceDays",
+                Duration.between(c.getCreatedAt(), Instant.now()).toDays(), "vip", c.isVip()));
+        List<Map<String, Object>> os = new ArrayList<>();
+        for (CustomerOrder o : myOrders) {
+            Map<String, Object> om = orderView(o);
+            om.put("payments", payments.findByOrderIdOrderByIdAsc(o.getId()).stream()
+                    .map(p -> Map.of("amount", p.getAmount(), "status", p.getStatus(), "method", p.getMethod())).toList());
+            om.put("shipments", shipments.findByOrderIdOrderByIdAsc(o.getId()).stream()
+                    .map(sh -> Map.of("carrier", sh.getCarrier(), "tracking", sh.getTrackingNo(), "status", sh.getStatus(),
+                            "proofOfDelivery", sh.getProofOfDelivery(), "lastScan", DAY.format(sh.getLastScanAt()),
+                            "lastScanLocation", String.valueOf(sh.getLastScanLocation()))).toList());
+            om.put("refunds", refunds.findByOrderIdOrderByIdAsc(o.getId()).stream()
+                    .map(r -> Map.of("amount", r.getAmount(), "status", r.getStatus())).toList());
+            os.add(om);
+        }
+        m.put("orders", os);
+        return m;
     }
 
     private Map<String, Object> llmView(LlmCall c) {

@@ -26,8 +26,12 @@ app:
   rate-limit:
     chat-per-minute: 20
   llm:
-    # The agent works fully without an LLM (rule-based NLU + templates).
-    # Set ANTHROPIC_API_KEY to let Claude do intent extraction and reply phrasing.
+    # The agent works without an LLM (rule-based intent + templates).
+    # Set OPENAI_API_KEY to let the model read the customer's data and write every reply.
     enabled: ${LLM_ENABLED:true}
-    model: ${LLM_MODEL:claude-opus-5-5}
-    daily-call-cap: ${LLM_DAILY_CAP:300}
+    # Cheapest current OpenAI text model at build time ($0.10 / $0.50 per 1M tokens). Override with OPENAI_MODEL.
+    model: ${OPENAI_MODEL:gpt-6-luna}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    input-price-per-million: ${OPENAI_INPUT_PRICE:0.10}
+    output-price-per-million: ${OPENAI_OUTPUT_PRICE:0.50}
+    daily-call-cap: ${LLM_DAILY_CAP:500}

@@ -76,6 +76,18 @@ public class AdminController {
         return out;
     }
 
+    /** Every live row of the playground tables, for the "Playground data" section. */
+    @GetMapping("/tables")
+    public Map<String, Object> tables() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("customers", customers.findAllByOrderByIdAsc().stream().map(this::customerSummary).toList());
+        m.put("orders", orders.findAll(org.springframework.data.domain.Sort.by("id")));
+        m.put("payments", payments.findAll(org.springframework.data.domain.Sort.by("id")));
+        m.put("shipments", shipments.findAll(org.springframework.data.domain.Sort.by("id")));
+        m.put("refunds", refunds.findAll(org.springframework.data.domain.Sort.by("id")));
+        return m;
+    }
+
     @GetMapping("/enums")
     public Map<String, Object> enums() {
         return Map.of(
@@ -123,15 +135,22 @@ public class AdminController {
         return tracked(() -> data.updatePayment(id, PaymentStatus.valueOf(r.status()), ACTOR));
     }
 
-    public record NewPayment(@NotNull Long orderId, @NotNull @DecimalMin("0.01") BigDecimal amount) { }
+    public record NewPayment(@NotNull Long orderId, @NotNull @DecimalMin("0.01") BigDecimal amount, PaymentStatus status) { }
 
-    /** Adds an extra CAPTURED payment, e.g. to simulate a double charge. */
     @PostMapping("/payments")
     public Map<String, Object> addPayment(@Valid @RequestBody NewPayment r) {
         return tracked(() -> {
             data.order(r.orderId());
-            return data.addPayment(r.orderId(), r.amount(), PaymentStatus.CAPTURED, Instant.now());
+            return data.addPayment(r.orderId(), r.amount(), r.status() == null ? PaymentStatus.CAPTURED : r.status(), Instant.now());
         });
+    }
+
+    public record NewShipment(@NotNull Long orderId, @NotNull ShipmentStatus status, ProofOfDelivery proofOfDelivery,
+                              @Size(max = 20) String carrier) { }
+
+    @PostMapping("/shipments")
+    public Map<String, Object> addShipment(@Valid @RequestBody NewShipment r) {
+        return tracked(() -> data.addShipment(r.orderId(), r.status(), r.proofOfDelivery(), r.carrier(), ACTOR));
     }
 
     public record ShipmentChange(ShipmentStatus status, ProofOfDelivery proofOfDelivery, @Min(0) @Max(60) Integer lastScanDaysAgo) { }

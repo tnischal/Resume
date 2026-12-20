@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { profile } from '../data/resume'
+import ThemeToggle from './ThemeToggle'
 
 export default function Navbar() {
   return (
@@ -15,6 +16,7 @@ export default function Navbar() {
           <NavLink to="/projects" className="nav-cta">
             <span className="pulse" /> AI Projects
           </NavLink>
+          <ThemeToggle />
         </nav>
       </div>
     </header>

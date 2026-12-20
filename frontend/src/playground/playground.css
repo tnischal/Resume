@@ -168,9 +168,9 @@ pre.json, pre.sql, pre.prompt {
   line-height: 1.55; overflow: auto; max-height: 320px; white-space: pre-wrap; word-break: break-word;
 }
 pre.sql { color: var(--info); }
-pre.prompt { color: #d6cffb; max-height: 180px; }
+pre.prompt { color: var(--prompt); max-height: 180px; }
 .j-key { color: var(--accent); }
-.j-str { color: #e7ebf3; }
+.j-str { color: var(--text); }
 .j-num { color: var(--warn); }
 .j-bool { color: var(--llm); }
 .j-null { color: var(--muted); }
@@ -260,13 +260,18 @@ pre.prompt { color: #d6cffb; max-height: 180px; }
 .form-grid input, .form-grid select { font-size: 13px; padding: 6px 9px; }
 
 @media (max-width: 1100px) {
-  .pg-grid { grid-template-columns: 1fr; }
+  .pg-grid, .pg-main { grid-template-columns: 1fr; }
+  .pg-bottom { grid-template-columns: 1fr 1fr; }
+  .pg-main > .trace { height: auto; max-height: 900px; }
   .pg-panel { height: 640px; }
   .trace { height: auto; max-height: 900px; }
   .timeline-list, .diff { max-height: 560px; }
 }
 @media (max-width: 640px) {
   .pg { padding: 10px; border-radius: 14px; }
+  .pg-bottom { grid-template-columns: 1fr; }
+  .chat-card { height: 560px; }
+  .dt-add input, .dt-add select { flex: 1 1 120px; }
   .flow { grid-template-columns: repeat(4, 1fr); }
   .flow-cell:nth-child(6n) .flow-arrow { display: inline; }
   .flow-cell:nth-child(4n) .flow-arrow { display: none; }
@@ -275,4 +280,72 @@ pre.prompt { color: #d6cffb; max-height: 180px; }
   .tstep-head { grid-template-columns: 10px 1fr 40px; }
   .tseq, .tstage { display: none; }
   .persona-text small { display: none; }
+}
+
+
+/* ---- simplified layout: chat + help desk (left), trace (right), ops row (bottom) ---- */
+.pg-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pg-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; margin-top: 14px; align-items: stretch; }
+.pg-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pg-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-width: 0; display: flex; flex-direction: column; }
+.pg-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+.pg-card-head h3 { margin: 0; font-size: 15px; }
+.pg-card-body { overflow-y: auto; min-height: 0; flex: 1; }
+.chat-card { height: 600px; }
+.chat-card .chat { flex: 1; min-height: 0; }
+.hd-card { max-height: 520px; }
+.hd-card .pg-card-body { max-height: 440px; }
+.pg-main > .trace { height: auto; min-height: 100%; max-height: 1160px; }
+.pg-bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.pg-bottom .pg-card { max-height: 520px; }
+
+.chat-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 8px; }
+.sender { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.sender select, .dt-add input, .dt-add select {
+  font-family: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px; background: var(--surface-2);
+  color: var(--text); border: 1px solid var(--border); outline: none;
+}
+.sender select:focus, .dt-add input:focus, .dt-add select:focus { border-color: var(--accent); }
+.try { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.try-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.try-chip { font-family: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; background: transparent; color: var(--text); border: 1px solid var(--border); }
+.try-chip:hover, .try-chip.active { border-color: var(--llm); background: rgba(167,139,250,.12); }
+.try-chip:disabled { opacity: .45; cursor: wait; }
+
+/* ---- sample data tables ---- */
+.dt { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.dt-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 6px 6px 0; }
+.dt-tabs button {
+  font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; cursor: pointer; white-space: nowrap;
+  background: transparent; color: var(--muted); border: 1px solid transparent; border-bottom: none; border-radius: 10px 10px 0 0;
+}
+.dt-tabs button:hover { color: var(--text); }
+.dt-tabs button.active { background: var(--surface); color: var(--text); border-color: var(--border); margin-bottom: -1px; }
+.dt-body { padding: 12px; }
+.dt-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.dt-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dt-table th { text-align: left; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--surface-2); padding: 8px 10px; white-space: nowrap; }
+.dt-table td { padding: 8px 10px; border-top: 1px solid var(--border); white-space: nowrap; }
+.dt-table tr:hover td { background: var(--surface-2); }
+.dt-status { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); }
+.dt-status.ok { color: var(--ok); border-color: currentColor; }
+.dt-status.bad { color: var(--error); border-color: currentColor; }
+.dt-status.mid { color: var(--warn); border-color: currentColor; }
+.dt-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 10px; border: 1px dashed var(--border); border-radius: 10px; }
+.dt-add-label { font-weight: 700; font-size: 13px; color: var(--accent); margin-right: 4px; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.dt-msg { margin-top: 8px; font-size: 13px; }
+.dt-msg.ok { color: var(--ok); }
+.dt-msg.bad { color: var(--error); }
+
+/* responsive overrides for the layout above (must come after it) */
+@media (max-width: 1100px) {
+  .pg-main { grid-template-columns: 1fr; }
+  .pg-bottom { grid-template-columns: 1fr 1fr; }
+  .pg-main > .trace { min-height: 0; max-height: 900px; }
+}
+@media (max-width: 720px) {
+  .pg-bottom { grid-template-columns: 1fr; }
+  .chat-card { height: 560px; }
+  .dt-add input, .dt-add select { flex: 1 1 120px; }
 }

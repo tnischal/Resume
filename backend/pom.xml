@@ -19,7 +19,6 @@
 
     <properties>
         <java.version>21</java.version>
-        <anthropic.version>3.25.0</anthropic.version>
     </properties>
 
     <dependencies>
@@ -49,12 +48,6 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
-        </dependency>
-        <!-- Optional: only used when ANTHROPIC_API_KEY is set -->
-        <dependency>
-            <groupId>com.anthropic</groupId>
-            <artifactId>anthropic-java</artifactId>
-            <version>${anthropic.version}</version>
         </dependency>
 
         <dependency>

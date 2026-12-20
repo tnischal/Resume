@@ -32,22 +32,25 @@ Docker: `docker build -t portfolio . && docker run -p 8080:8080 portfolio`
 
 Tests: `cd backend && mvn test` (RiskEngine unit tests).
 
-### Optional: turn on Claude
+### Turn on the real LLM (OpenAI)
 
-The agent runs fully without an LLM (rule-based intent + templates), so the public playground costs nothing.
-To let Claude classify messages and polish replies, set an API key before starting the backend:
+The agent runs without an LLM (rule-based intent + templated replies), so the site still works if no key is set.
+To let an OpenAI model understand messages and write the replies, export a key **in your shell** (never commit it):
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...     # LLM_MODEL defaults to claude-opus-5-5
-export LLM_DAILY_CAP=300                # hard cap on calls per day
+export OPENAI_API_KEY=sk-...            # read from the environment only
+export OPENAI_MODEL=gpt-6-luna          # default: cheapest current model ($0.10 in / $0.50 out per 1M tokens)
+export LLM_DAILY_CAP=500                # hard cap on LLM calls per day
 ```
 
-Claude never decides money: refunds come only from `RiskEngine` (plain Java). Low-trust and high-risk replies skip the LLM.
+For every chat message the backend sends the model the selected customer's full data (orders, payments,
+shipments, refunds) plus the deterministic decision, and the model writes the reply from that data only.
+The LLM never decides money: refunds come only from `RiskEngine` (plain Java). Low-trust replies use a strict prompt.
 
 ## Project 1: Support Resolution Agent
 
 ```
-chat -> rate limit -> PII mask -> guardrails -> intent (Claude or rules) -> tool calls (orders, payments,
+chat -> rate limit -> PII mask -> guardrails -> intent (OpenAI or rules) -> tool calls (orders, payments,
 shipments, refunds) -> policy RAG -> trust score -> root cause | risk engine -> decision & routing ->
 actions (refund, ticket, notifications, audit) -> reply        (each step streamed to the UI over SSE)
 ```
@@ -59,7 +62,7 @@ actions (refund, ticket, notifications, audit) -> reply        (each step stream
 | `risk` | `RiskEngine`: hard checks, explainable risk signals, decision tiers |
 | `trust` | Persistent Customer Trust Score (0–100) with audited events |
 | `nlu` | Rule-based intent/entity parser, PII masker, injection guardrails |
-| `llm` | Optional Claude client (official Anthropic Java SDK), daily cap |
+| `llm` | OpenAI Responses API client (`OPENAI_API_KEY`), cost tracking, daily cap |
 | `policy` | Policy knowledge base + retrieval |
 | `ticketing` | Tickets, notifications, Help Desk (human-in-the-loop) actions |
 | `sandbox` | Seed personas, scenarios, `DataService` (all tracked writes) |
@@ -68,7 +71,7 @@ actions (refund, ticket, notifications, audit) -> reply        (each step stream
 
 Key endpoints: `POST /api/p1/chat/stream` (SSE), `POST /api/p1/chat`, `GET /api/p1/tickets`,
 `POST /api/p1/tickets/{id}/approve|reject`, `GET /api/p1/notifications`, `GET /api/p1/dashboard`,
-`/api/p1/admin/**` (data editing, returns the DB diff), `POST /api/p1/admin/sandbox/reset`.
+`GET /api/p1/admin/tables` (sample tables), `/api/p1/admin/**` (add customers/orders/payments/shipments/refunds, returns the DB diff), `POST /api/p1/admin/sandbox/reset`.
 
 ## Production notes (AWS)
 

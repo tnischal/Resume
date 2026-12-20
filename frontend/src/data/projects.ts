@@ -19,7 +19,7 @@ export const projects: Project[] = [
     summary:
       'Customers ask "why no refund?" or "where is my package?". The agent calls tools over order, payment, shipment and refund data, retrieves policy, detects refund fraud with a deterministic risk engine and a persistent trust score, and escalates to Help Desk, Warehouse, Engineering or Fraud with a human in the loop. Every step is visible live.',
     status: 'Live',
-    tags: ['Spring Boot', 'Tool calling', 'Risk engine', 'RAG', 'Human in the loop', 'SSE'],
-    metrics: ['10 scenarios', '5 role views', 'Live trace + DB diff'],
+    tags: ['Spring Boot', 'OpenAI', 'Tool calling', 'Risk engine', 'RAG', 'Human in the loop', 'SSE'],
+    metrics: ['5 fraud scenarios', '5 role views', 'Live trace + DB diff'],
   },
 ]

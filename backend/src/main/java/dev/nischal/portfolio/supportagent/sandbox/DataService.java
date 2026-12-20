@@ -100,6 +100,22 @@ public class DataService {
         return p;
     }
 
+    public Shipment addShipment(Long orderId, ShipmentStatus status, ProofOfDelivery proof, String carrier, String actor) {
+        order(orderId);
+        Shipment s = new Shipment();
+        s.setOrderId(orderId);
+        s.setCarrier(carrier == null || carrier.isBlank() ? "UPS" : carrier);
+        s.setTrackingNo("1Z" + (100000 + orderId * 7));
+        s.setStatus(status);
+        s.setProofOfDelivery(proof == null ? ProofOfDelivery.NONE : proof);
+        s.setLastScanAt(Instant.now());
+        s.setLastScanLocation(status == ShipmentStatus.DELIVERED ? "Customer address" : "Dallas, TX hub");
+        shipments.save(s);
+        tracker.inserted("shipments", s.getId(), s);
+        audit.log(null, actor, "SHIPMENT_CREATED", "shipment for #" + orderId + " " + status);
+        return s;
+    }
+
     public CustomerOrder updateOrderStatus(Long orderId, OrderStatus status, String actor) {
         CustomerOrder o = order(orderId);
         OrderStatus old = o.getStatus();
